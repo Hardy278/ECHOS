@@ -11,6 +11,7 @@ extends Control
 const SLOT := 48.0
 const GAP := 6.0
 const PAD := 6.0
+const PixelFontLoader := preload("res://scripts/ui/pixel_font.gd")
 
 const GOLD_BRIGHT := Color(0.9, 0.76, 0.38, 1.0)
 const GOLD_DIM := Color(0.46, 0.37, 0.18, 0.95)
@@ -61,7 +62,9 @@ func _on_changed() -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font: Font = PixelFontLoader.get_font()
+	if font == null:
+		font = ThemeDB.fallback_font
 	for i in Inventory.SLOT_COUNT:
 		var r := Rect2(PAD + float(i) * (SLOT + GAP), PAD, SLOT, SLOT)
 		draw_rect(r, SLOT_BG, true)
@@ -77,9 +80,9 @@ func _draw() -> void:
 				var txt := str(s.count)
 				var pos := Vector2(r.position.x + 3.0, r.end.y - 4.0)
 				draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_RIGHT, SLOT - 6.0,
-						14, 4, Color(0.0, 0.0, 0.0, 1.0))
+						16, 4, Color(0.0, 0.0, 0.0, 1.0))
 				draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_RIGHT, SLOT - 6.0,
-						14, Color(1.0, 0.94, 0.78, 1.0))
+						16, Color(1.0, 0.94, 0.78, 1.0))
 
 				# 经典技能冷却：整块压暗，亮的部分从下往上长出来
 				if _thrower != null and _thrower.is_cooling(s.def):

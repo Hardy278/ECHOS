@@ -41,6 +41,10 @@ const HALF_HEIGHT := 8.0
 
 ## 环境物件（发射器之类）写进来的提示；HUD 每帧从角色身上拉
 var hint := ""
+## 屏幕下方交互提示：多个来源按优先级取最高的一条
+signal prompt_changed(text: String)
+var _prompts: Dictionary = {}       # source -> {text, priority}
+var _prompt_priority := -1
 
 ## 最近可交互物：由 Interactor 每帧设置；X 会先交给它，没目标才落回 sit
 var _interaction_focus := false
@@ -117,6 +121,37 @@ func mark_interaction_consumed() -> void:
 
 func was_interaction_consumed() -> bool:
 	return Time.get_ticks_msec() - _interaction_consumed_ms < 150
+
+
+## 注册/更新一条下方提示。priority 大的盖住小的；来源释放后自动失效。
+func set_prompt(source: Object, text: String, priority := 0) -> void:
+	_prompts[source] = {"text": text, "priority": priority}
+	_emit_prompt()
+
+
+func clear_prompt(source: Object) -> void:
+	_prompts.erase(source)
+	_emit_prompt()
+
+
+## 当前显示中的最高提示优先级；没有提示是 -1。
+func prompt_priority() -> int:
+	return _prompt_priority
+
+
+func _emit_prompt() -> void:
+	var best := ""
+	var best_p := -1
+	for src in _prompts.keys():
+		if not is_instance_valid(src):
+			_prompts.erase(src)
+			continue
+		var p: Dictionary = _prompts[src]
+		if int(p["priority"]) > best_p:
+			best_p = int(p["priority"])
+			best = String(p["text"])
+	_prompt_priority = best_p
+	prompt_changed.emit(best)
 
 
 ## 坐下：完全静止，等发射

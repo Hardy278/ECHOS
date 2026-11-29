@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="ECHOS"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -21,6 +21,7 @@ Channels="*res://scripts/world/channels.gd"
 SoundSampler="*res://scripts/wave/sound_sampler.gd"
 EchoLayers="*res://scripts/world/echo_layers.gd"
 Audio="*res://scripts/audio/audio_director.gd"
+SaveSystem="*res://scripts/world/save_system.gd"
 
 [display]
 

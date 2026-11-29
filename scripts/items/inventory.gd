@@ -124,3 +124,36 @@ func is_empty() -> bool:
 		if not s.is_empty():
 			return false
 	return true
+
+
+## 存档用：每格只记物品 id + 数量；空 dict 表示空格。
+func snapshot() -> Dictionary:
+	var arr: Array = []
+	for s in slots:
+		if s.is_empty():
+			arr.append({})
+		else:
+			arr.append({"id": String(s.def.id), "count": s.count})
+	return {"active": active_slot, "slots": arr}
+
+
+## 读档用：item_defs 是 id → ItemDef 的目录。超出当前定义的 id 直接跳过。
+func restore(data: Dictionary, item_defs: Dictionary) -> void:
+	for s in slots:
+		s.clear()
+	var arr: Array = data.get("slots", [])
+	for i in mini(arr.size(), slots.size()):
+		var d = arr[i]
+		if not (d is Dictionary) or d.is_empty():
+			continue
+		var id := StringName(str(d.get("id", "")))
+		var def := item_defs.get(id) as ItemDef
+		if def == null:
+			continue
+		var c := clampi(int(d.get("count", 0)), 0, def.max_stack)
+		if c <= 0:
+			continue
+		slots[i].def = def
+		slots[i].count = c
+	active_slot = wrapi(int(data.get("active", 0)), 0, SLOT_COUNT)
+	changed.emit()

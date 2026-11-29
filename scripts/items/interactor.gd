@@ -45,6 +45,9 @@ func _physics_process(_delta: float) -> void:
 	_set_focus(best)
 
 	if _focus != null and Input.is_action_just_pressed("sit"):
+		# 保存点等更高优先级提示在场时，X 归它；已经消费过也不再抢
+		if _player.prompt_priority() > 10 or _player.was_interaction_consumed():
+			return
 		if _focus.try_pickup(_player):
 			_player.mark_interaction_consumed()
 			_set_focus(null)
@@ -61,5 +64,8 @@ func _set_focus(e: ItemEntity) -> void:
 	if _player != null:
 		_player.set_interaction_focus(_focus != null)
 		# 靠近只出下方提示，不写角色 hint，也不高亮实体
-		_player.hint = ""
+		if _focus != null:
+			_player.set_prompt(self, "按 X 拾取", 10)
+		else:
+			_player.clear_prompt(self)
 	target_changed.emit(_focus != null)

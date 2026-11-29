@@ -13,3 +13,6 @@ func _ready() -> void:
 	# 当前画面用谁的听觉：现在只有 player；以后相机跟谁就换谁
 	if world != null:
 		world.active_listener = listener
+	# RoomSystem 的 begin 也是 deferred；这个排在它后面，读档会覆盖开局房间
+	if SaveSystem.has_save():
+		SaveSystem.load_game.call_deferred()

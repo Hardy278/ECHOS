@@ -85,3 +85,24 @@ func is_valid_channel(channel: StringName) -> bool:
 	var re := RegEx.new()
 	re.compile(NAME_PATTERN)
 	return re.search(String(channel)) != null
+
+
+## 存档用：把锁存的 fired / opened 拍成普通字典（键转成 String，方便 JSON）。
+func snapshot() -> Dictionary:
+	var fired := {}
+	for k in _fired:
+		fired[String(k)] = true
+	var opened := {}
+	for k in _opened:
+		opened[String(k)] = true
+	return {"fired": fired, "opened": opened}
+
+
+## 读档用：先恢复锁存，再让房间加载，房间里的门/开关会按新状态初始化。
+func restore(data: Dictionary) -> void:
+	_fired.clear()
+	_opened.clear()
+	for k in data.get("fired", {}):
+		_fired[StringName(k)] = true
+	for k in data.get("opened", {}):
+		_opened[StringName(k)] = true
