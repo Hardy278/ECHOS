@@ -79,3 +79,8 @@ func _refresh() -> void:
 ## 梯子顶格的上边缘（世界 y）。根节点在底部中心，所以往上减。
 func top_y() -> float:
 	return global_position.y - TILE_PX * tiles
+
+
+## 世界 x 是否落在梯子顶面的可落脚范围里（含玩家半个身宽）。
+func top_contains_x(world_x: float) -> bool:
+	return absf(world_x - global_position.x) <= WIDTH * 0.5 + 5.0

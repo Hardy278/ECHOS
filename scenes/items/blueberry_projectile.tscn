@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/blueberry_projectile.gd" id="1_projectile"]
+[ext_resource type="Script" path="res://scripts/wave/echo_source.gd" id="2_echo"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_berry"]
+radius = 2.5
+
+[node name="BlueberryProjectile" type="CharacterBody2D"]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_projectile")
+
+[node name="Visual" type="Polygon2D" parent="."]
+z_index = 5
+color = Color(0.55, 0.72, 0.18, 1)
+polygon = PackedVector2Array(-1, -1, 1, -1, 1, 1, -1, 1)
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_berry")
+
+[node name="EchoSource" type="Node2D" parent="."]
+script = ExtResource("2_echo")
+damp = 0.97
+emit_radius = 14.0
+tint = Color(0.7, 0.9, 0.35, 1)
+gain = 1.4

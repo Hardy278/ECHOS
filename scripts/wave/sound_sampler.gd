@@ -4,11 +4,12 @@ extends Node
 ##
 ## 把"从 GPU 读回声场"这件事**集中成每 N 个物理帧一次**。
 ##
-## 为什么需要它：读场要走 get_image()（GPU→CPU 拷贝），很贵。每多一个听者就多一份
-## 读回，所以这里集中成每 N 个物理帧读一次，谁想听就查缓存——get_pixel 是免费的。
+## 采两路：
+##   · 玩家自己那一路（喊叫 / 落地 / 心跳 / 激波）
+##   · `explosion_sources` 组里的临时爆炸源（蓝浆果摔炮等）
 ##
-## 采的是**玩家自己那一路声场**（喊叫 / 落地 / 心跳 / 激波都在里面）。
-## 钟和门的声音不在里面；要让别的声音也能推草，在这里加一个源即可。
+## 取所有采样源在同一像素上的最大包络 B。这样声控门能听见爆炸，
+## 又不会把门自己的回声源算进去（门不在这个组里）。
 ##
 ## 世界坐标 = 场 texel 坐标（1 texel = 1 世界单位，房间原点就是场原点），
 ## 所以这里不做任何换算，直接靠坐标取像素。
@@ -17,9 +18,11 @@ extends Node
 const SAMPLE_EVERY := 6
 ## 算梯度时的取样间距（world = texel）
 const GRAD_STEP := 2.0
+## 额外要听的临时声源组
+const EXTRA_GROUP := &"explosion_sources"
 
-var _img: Image
-var _src: Node
+## Node → Image。所有源每 N 帧读一次；查询时只做 get_pixel
+var _imgs: Dictionary = {}
 var _tick := 0
 
 
@@ -31,38 +34,52 @@ func _physics_process(_delta: float) -> void:
 
 
 func _refresh() -> void:
-	if _src == null or not is_instance_valid(_src):
-		_src = _find_player_source()
-		if _src == null:
-			return
-	if not _src.has_method("field_texture"):
-		return
-	# compute 后端的场是 RD 纹理，Texture.get_image() 拿不到；它自己实现了 read_image()。
-	var img: Image = null
-	if _src.has_method("read_image"):
-		img = _src.call("read_image")
-	else:
-		var tex: Texture2D = _src.call("field_texture")
+	var sources: Array[Node] = []
+	var player_src := _find_player_source()
+	if player_src != null:
+		sources.append(player_src)
+	for n in get_tree().get_nodes_in_group(EXTRA_GROUP):
+		if n is Node and not sources.has(n):
+			sources.append(n)
+
+	var next: Dictionary = {}
+	for s in sources:
+		var img := _read_field(s)
+		if img != null:
+			next[s] = img
+	_imgs = next
+
+
+## compute 后端的场是 RD 纹理，Texture.get_image() 拿不到；它自己实现了 read_image()。
+func _read_field(src: Node) -> Image:
+	if src == null or not is_instance_valid(src):
+		return null
+	if src.has_method("read_image"):
+		return src.call("read_image") as Image
+	if src.has_method("field_texture"):
+		var tex: Texture2D = src.call("field_texture")
 		if tex != null:
-			img = tex.get_image()
-	if img == null:
-		return
-	_img = img
+			return tex.get_image()
+	return null
 
 
 # ---------------------------------------------------------------- 查询
 
-## 这一点此刻有多响（包络 B 通道，0..1）
+## 这一点此刻有多响（所有采样源里最大的包络 B，0..1）
 func envelope(pos: Vector2) -> float:
-	if _img == null:
-		return 0.0
-	var p := _clamp_px(pos)
-	return _img.get_pixel(p.x, p.y).b
+	var best := 0.0
+	for s in _imgs:
+		var img: Image = _imgs[s]
+		if img == null:
+			continue
+		var p := _clamp_px(img, pos)
+		best = maxf(best, img.get_pixel(p.x, p.y).b)
+	return best
 
 
 ## 3×3 邻域的最大值：贴着实体边缘取样时不会正好落在节点上读到 0
 func envelope_max(pos: Vector2) -> float:
-	if _img == null:
+	if _imgs.is_empty():
 		return 0.0
 	var best := 0.0
 	for dy in [-1, 0, 1]:
@@ -73,7 +90,7 @@ func envelope_max(pos: Vector2) -> float:
 
 ## 包络的梯度：指着"变响"的方向
 func gradient(pos: Vector2) -> Vector2:
-	if _img == null:
+	if _imgs.is_empty():
 		return Vector2.ZERO
 	var l := envelope(pos - Vector2(GRAD_STEP, 0))
 	var r := envelope(pos + Vector2(GRAD_STEP, 0))
@@ -83,7 +100,6 @@ func gradient(pos: Vector2) -> Vector2:
 
 
 ## 声辐射压：F ∝ -∇(u²)，也就是**从响的地方被推向安静的地方**。
-## 振幅的平方是天然的门槛——心跳那种微光推不动东西，喊叫和激波才推得动。
 func radiation(pos: Vector2) -> Vector2:
 	var e := envelope(pos)
 	if e <= 0.0:
@@ -93,9 +109,9 @@ func radiation(pos: Vector2) -> Vector2:
 
 # ---------------------------------------------------------------- 内部
 
-func _clamp_px(pos: Vector2) -> Vector2i:
-	var w := _img.get_width()
-	var h := _img.get_height()
+func _clamp_px(img: Image, pos: Vector2) -> Vector2i:
+	var w := img.get_width()
+	var h := img.get_height()
 	return Vector2i(
 			clampi(int(pos.x), 0, w - 1),
 			clampi(int(pos.y), 0, h - 1))

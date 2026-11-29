@@ -71,6 +71,8 @@ var _perched := false
 var _ladder: Ladder = null
 var _perch_ladder: Ladder = null
 var _ladder_grace := 0.0
+## 这一次空中跳跃是不是从梯子/梯子顶蹬出来的；只有它能落回梯子顶站住
+var _ladder_jump := false
 
 
 func _enter_tree() -> void:
@@ -93,6 +95,11 @@ func is_perched() -> bool:
 
 func is_seated() -> bool:
 	return _seated
+
+
+## 最后一次水平输入的方向（1 右 / -1 左）。投掷方向用它。
+func facing() -> float:
+	return _facing
 
 
 func set_interaction_focus(on: bool) -> void:
@@ -178,6 +185,14 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -jump_velocity
 		_fall_speed = 0.0
 		_coyote = 0.0
+		_ladder_jump = false
+	elif not _seated and jump_pressed and _try_ladder_kick():
+		# 下落/上升途中贴着梯子按跳：蹬梯子再起跳
+		pass
+
+	# 从上方落到梯子顶：脚过顶面的这一帧直接站到顶格上，不穿下去
+	if not _seated and _try_land_on_ladder_top():
+		return
 
 	# 梯子：**跳的优先级更高**。jump 刚按下的这一帧不附着，
 	# 所以"按死 W + 点跳"永远是先跳出去，宽限结束再被 W 抓回梯子。
@@ -190,6 +205,7 @@ func _physics_process(delta: float) -> void:
 	if not was_floor and is_on_floor():
 		landed.emit(clampf(_fall_speed / 300.0, 0.0, 1.0))
 		_fall_speed = 0.0
+		_ladder_jump = false
 
 
 # ---------------------------------------------------------------- 爬梯
@@ -208,7 +224,10 @@ func _climb_step(delta: float) -> void:
 	var dir := Input.get_axis("move_up", "move_down")
 	if not is_zero_approx(ix):
 		_facing = signf(ix)
-	velocity = Vector2(ix * climb_side_speed, dir * climb_speed)
+	# 往上爬时锁横向：梯子是一根竖直的，要侧移就松 W 或跳开。
+	# 往下/停在梯子上仍可左右；起跳后走正常空中移动，不受这里影响。
+	var side := 0.0 if dir < 0.0 else ix
+	velocity = Vector2(side * climb_side_speed, dir * climb_speed)
 	move_and_slide()
 	_fall_speed = 0.0
 	_coyote = 0.0
@@ -250,6 +269,44 @@ func _start_climb(l: Ladder) -> void:
 	velocity = Vector2.ZERO
 	_fall_speed = 0.0
 	_coyote = 0.0
+	_ladder_jump = false
+
+
+## 下落/上升途中蹬梯子：只要身体还压在梯子上，按跳就再给一次起跳。
+## 不要求按住 W/S，也不改变朝向；起跳后仍是正常的空中移动。
+func _try_ladder_kick() -> bool:
+	for n in get_tree().get_nodes_in_group("ladders"):
+		var l := n as Ladder
+		if l != null and l.overlaps_body(self):
+			velocity.y = -jump_velocity
+			_fall_speed = 0.0
+			_coyote = 0.0
+			_ladder_grace = ladder_jump_grace
+			_ladder_jump = true
+			return true
+	return false
+
+
+## 从上方落到梯子顶：脚这一帧跨过顶面，就落到顶格上停住（perch）。
+## 只认下落，不拦上升；横向要在梯子顶面的宽度内。
+func _try_land_on_ladder_top() -> bool:
+	if not _ladder_jump or velocity.y < 0.0:
+		return false
+
+	var feet := global_position.y + HALF_HEIGHT
+	var next_feet := feet + velocity.y * get_physics_process_delta_time()
+	for n in get_tree().get_nodes_in_group("ladders"):
+		var l := n as Ladder
+		if l == null or not is_instance_valid(l):
+			continue
+		var top := l.top_y()
+		if not l.top_contains_x(global_position.x):
+			continue
+		# 脚从顶面上方跨到顶面或下方
+		if feet <= top + 2.0 and next_feet >= top:
+			_perch(l)
+			return true
+	return false
 
 
 ## 站到梯子顶格上。位置取"脚刚好在顶格上边缘"，不吃重力。
@@ -262,6 +319,7 @@ func _perch(l: Ladder) -> void:
 	velocity = Vector2.ZERO
 	_fall_speed = 0.0
 	_coyote = 0.0
+	_ladder_jump = false
 	global_position.y = l.top_y() - HALF_HEIGHT
 
 
@@ -279,6 +337,7 @@ func _perch_step(_delta: float) -> void:
 		_ladder_grace = ladder_jump_grace
 		_fall_speed = 0.0
 		_coyote = 0.0
+		_ladder_jump = true
 		return
 
 	if Input.is_action_just_pressed("move_down"):
@@ -317,6 +376,7 @@ func _end_climb(jump: bool) -> void:
 	if jump:
 		velocity.y = -jump_velocity
 		_ladder_grace = ladder_jump_grace
+		_ladder_jump = true
 
 
 ## 恒定功率：v̇ = power / v。低速推力大、高速推力小，所以速度按 √t 长。

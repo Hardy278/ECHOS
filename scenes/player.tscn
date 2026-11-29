@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://uoltkh3kj8tm" path="res://scripts/wave/echo_listener.gd" id="14_listener"]
 [ext_resource type="Script" path="res://scripts/items/inventory.gd" id="15_inventory"]
 [ext_resource type="Script" path="res://scripts/items/interactor.gd" id="16_interactor"]
+[ext_resource type="Script" path="res://scripts/items/item_thrower.gd" id="17_thrower"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(10, 16)
@@ -72,3 +73,6 @@ script = ExtResource("15_inventory")
 
 [node name="Interactor" type="Node" parent="."]
 script = ExtResource("16_interactor")
+
+[node name="ItemThrower" type="Node" parent="."]
+script = ExtResource("17_thrower")

@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://db5an703xu37n" path="res://scenes/ground_grass.tscn" id="7_do65d"]
 [ext_resource type="PackedScene" uid="uid://dqd5i3l48d7v" path="res://scenes/hanging_grass.tscn" id="8_3mc4r"]
 [ext_resource type="PackedScene" path="res://scenes/items/blueberry_hanging_grass.tscn" id="9_tl6pc"]
+[ext_resource type="PackedScene" path="res://scenes/sound_door.tscn" id="10_do65d"]
 
 [node name="R11" type="Node2D" unique_id=1992099379]
 script = ExtResource("1_room")
@@ -79,7 +80,7 @@ position = Vector2(208, 64)
 segments = 19
 
 [node name="HangingGrass2" parent="Grass" unique_id=2004567408 instance=ExtResource("8_3mc4r")]
-position = Vector2(156, 79)
+position = Vector2(156, 80)
 segments = 11
 
 [node name="HangingGrass3" parent="Grass" unique_id=952315045 instance=ExtResource("8_3mc4r")]
@@ -96,3 +97,8 @@ position = Vector2(312, 64)
 [node name="HangingGrass4" parent="Grass" unique_id=1146924961 instance=ExtResource("8_3mc4r")]
 position = Vector2(332, 64)
 segments = 15
+
+[node name="SoundDoor" parent="." unique_id=1275098066 instance=ExtResource("10_do65d")]
+position = Vector2(34, 136)
+threshold = 0.55
+id = &"SoundDoor_1_1"

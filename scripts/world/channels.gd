@@ -53,15 +53,18 @@ func fired_count(list: Array) -> int:
 	return n
 
 
-## 门登记自己的 id：同一个 id 只能有一扇门活着。
+## 门登记自己的 id：同一个 id 默认只能有一扇门活着。
 ## 防止"复制一扇门、改了位置忘了改 id"这种撞车。
-func register_door(id: StringName, door: Node) -> void:
+## SoundDoor 传 allow_duplicate = true：同 id 的门共享音量槽，不算撞车。
+func register_door(id: StringName, door: Node, allow_duplicate := false) -> void:
 	if id == &"":
 		push_error("Channels: 门没有填 id（%s）" % door.name)
 		return
 	var ref: WeakRef = _doors.get(id)
 	var other: Node = ref.get_ref() if ref != null else null
 	if other != null and other != door:
+		if allow_duplicate:
+			return
 		push_error("Channels: 门 id '%s' 撞车：%s 和 %s" % [id,
 				String(other.get_path()), String(door.get_path())])
 	_doors[id] = weakref(door)

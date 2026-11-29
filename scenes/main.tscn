@@ -5,8 +5,8 @@
 [ext_resource type="Script" uid="uid://cro46mue31skq" path="res://scripts/wave/echo_world.gd" id="4_world"]
 [ext_resource type="Script" uid="uid://dmth4ijuiokko" path="res://scripts/world/room_system.gd" id="5_rooms"]
 [ext_resource type="Script" uid="uid://b7xjx0xemfb25" path="res://scripts/world/water.gd" id="6_water"]
-[ext_resource type="Script" path="res://scripts/ui/inventory_ui.gd" id="7_inv_ui"]
-[ext_resource type="Script" path="res://scripts/ui/interact_prompt.gd" id="8_prompt"]
+[ext_resource type="Script" uid="uid://b3tr0065p2lxq" path="res://scripts/ui/inventory_ui.gd" id="7_inv_ui"]
+[ext_resource type="Script" uid="uid://bfibbyuj5jul" path="res://scripts/ui/interact_prompt.gd" id="8_prompt"]
 
 [node name="Main" type="Node2D" unique_id=802096083]
 script = ExtResource("1_main")
@@ -18,7 +18,9 @@ speed = 90.0
 [node name="Hud" type="CanvasLayer" parent="." unique_id=886718907]
 layer = 10
 
-[node name="InventoryUI" type="Control" parent="Hud"]
+[node name="InventoryUI" type="Control" parent="Hud" unique_id=1908784716]
+layout_mode = 3
+anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 12.0
@@ -28,14 +30,14 @@ offset_bottom = -12.0
 mouse_filter = 2
 script = ExtResource("7_inv_ui")
 
-[node name="InteractPrompt" type="Label" parent="Hud"]
+[node name="InteractPrompt" type="Label" parent="Hud" unique_id=30583491]
 visible = false
+anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = -54.0
 offset_bottom = -32.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.92, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4

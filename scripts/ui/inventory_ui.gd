@@ -17,17 +17,29 @@ const GOLD_DIM := Color(0.46, 0.37, 0.18, 0.95)
 const SLOT_BG := Color(0.11, 0.085, 0.045, 0.96)
 
 var _inventory: Inventory
+var _thrower: ItemThrower
+var _cooling_drawn := false
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_process_input(true)
+	set_process(true)
 	var player := get_tree().get_first_node_in_group("player")
 	if player != null:
 		_inventory = player.get_node_or_null("Inventory") as Inventory
+		_thrower = player.get_node_or_null("ItemThrower") as ItemThrower
 	if _inventory != null:
 		_inventory.changed.connect(_on_changed)
 	queue_redraw()
+
+
+## 冷却条不是离散事件；每帧问一次 thrower，冷却期间持续重画。
+func _process(_delta: float) -> void:
+	var cooling := _thrower != null and _thrower.is_cooling()
+	if cooling or _cooling_drawn:
+		queue_redraw()
+	_cooling_drawn = cooling
 
 
 func _input(event: InputEvent) -> void:
@@ -68,6 +80,17 @@ func _draw() -> void:
 						14, 4, Color(0.0, 0.0, 0.0, 1.0))
 				draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_RIGHT, SLOT - 6.0,
 						14, Color(1.0, 0.94, 0.78, 1.0))
+
+				# 经典技能冷却：整块压暗，亮的部分从下往上长出来
+				if _thrower != null and _thrower.is_cooling(s.def):
+					var remain_ratio := 1.0 - _thrower.cooldown_progress()
+					var remain_h := r.size.y * remain_ratio
+					if remain_h > 0.0:
+						draw_rect(Rect2(r.position, Vector2(r.size.x, remain_h)),
+								Color(0.0, 0.0, 0.0, 0.62), true)
+						var edge_y := r.position.y + remain_h
+						draw_rect(Rect2(r.position.x, edge_y - 1.0, r.size.x, 2.0),
+								Color(0.9, 0.76, 0.38, 0.9), true)
 
 		var active := _inventory != null and i == _inventory.active_slot
 		if active:

@@ -38,8 +38,14 @@ var _bar_target := 0.0
 
 func _ready() -> void:
 	super._ready()
+	add_to_group("sound_doors")
 	_build_bars()
 	restore_open_state()
+
+
+## 同 id 的 SoundDoor 可以共存；它们共享音量槽。
+func _allow_duplicate_id() -> bool:
+	return true
 
 
 func _physics_process(delta: float) -> void:
@@ -61,9 +67,21 @@ func _physics_process(delta: float) -> void:
 	if _tick % maxi(sample_every, 1) != 0:
 		return
 
-	var v := _sensed()
+	var v := _shared_sensed()
 	# 线性：条长直接跟感知到的强度成正比，满格 = threshold。
 	_bar_target = _bar_h_full * clampf(v / maxf(threshold, 0.0001), 0.0, 1.0)
+
+
+## 同 id 的门共享音量槽：取所有同 id 门感知到的最低值。
+## 一扇门吵、另一扇安静时，两扇都只能显示安静那扇的音量；两边都够响才开。
+func _shared_sensed() -> float:
+	var v := _sensed()
+	for n in get_tree().get_nodes_in_group("sound_doors"):
+		var d := n as SoundDoor
+		if d == null or d == self or d.id != id or not is_instance_valid(d):
+			continue
+		v = minf(v, d._sensed())
+	return v
 
 
 func _apply_open(ring: bool) -> void:

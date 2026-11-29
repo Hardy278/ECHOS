@@ -45,7 +45,12 @@ func _ready() -> void:
 	($TopBody as AcousticBody).visual = _top
 	($PanelBody as AcousticBody).visual = _panel
 
-	Channels.register_door(id, self)
+	Channels.register_door(id, self, _allow_duplicate_id())
+
+
+## SoundDoor 允许同 id 多扇门共享音量槽；普通 Door 仍然拒绝重复 id。
+func _allow_duplicate_id() -> bool:
+	return false
 
 
 ## 重进房间：这扇门开过，就还是开着的样子（不放那一声）
