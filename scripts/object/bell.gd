@@ -11,9 +11,19 @@ extends Node2D
 ## 发声由子节点 EchoSource 负责，定时由 EchoSource/Tick（SoundAbility）负责。
 
 @onready var _sprite: Sprite2D = $Sprite
+@onready var _clock: AudioStreamPlayer2D = $ClockTick
 
 
 func _ready() -> void:
 	var world := get_tree().get_first_node_in_group("echo_world")
 	if world != null and world.has_method("entity_material"):
 		_sprite.material = world.entity_material()
+
+	var tick := _clock.stream as AudioStreamWAV
+	if tick != null:
+		tick.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		tick.loop_begin = 0
+		var frames := int(tick.get_length() * tick.mix_rate)
+		if frames > 0:
+			tick.loop_end = frames
+		_clock.play()

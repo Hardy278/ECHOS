@@ -17,6 +17,8 @@ extends Node2D
 ## 约定：三层的变换一致（现在所有房间都是 scale 2），所以层里的格子坐标直接
 ## 当世界格用；这个节点必须留在原点，矩形是按世界坐标算的。
 
+const WATER_SPLASH: AudioProfile = preload("res://audio/profiles/water_splash.tres")
+
 ## 水图块的自定义数据名（TileSet 的 custom data 层）
 const WATER_KEY := &"water"
 ## 一行里至少这么多比例是水，就算水面到了这一行
@@ -109,9 +111,15 @@ func _make_area(index: int) -> Area2D:
 	area.collision_layer = 0      # 不挡任何人
 	area.collision_mask = 1       # 只在乎玩家那一层
 	area.monitoring = true
+	area.body_entered.connect(_on_body_entered)
 	add_child(area)
 	_areas.append(area)
 	return area
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if body is Player:
+		Audio.play(WATER_SPLASH, body.global_position, "water_splash")
 
 
 ## 一个池子：先算水面，写进每个格子，再给每一行建出碰撞箱

@@ -54,16 +54,29 @@ func _ready() -> void:
 		_sprite.material = world.entity_material()
 
 	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
 	# 出生时就站在草上（比如从上一间房走过来），也补一次
 	for b in get_overlapping_bodies():
 		if b.is_in_group("player"):
 			_swing()
+			_set_contact(b, true)
 			break
 
 
 func _on_body_entered(body: Node) -> void:
 	if body.is_in_group("player"):
 		_swing()
+		_set_contact(body, true)
+
+
+func _on_body_exited(body: Node) -> void:
+	if body.is_in_group("player"):
+		_set_contact(body, false)
+
+
+func _set_contact(body: Node, on: bool) -> void:
+	if body.has_method("set_grass_contact"):
+		body.call("set_grass_contact", self, on)
 
 
 ## 重踩从头播。跑完停在最后一帧（那正好是"立着"的那张）。

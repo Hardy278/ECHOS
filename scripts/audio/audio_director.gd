@@ -55,13 +55,30 @@ func _make_player() -> AudioStreamPlayer2D:
 ## Dry / Wet 两条总线，Master 上挂限幅。
 ## 用代码建而不是 .tres：改起来看得见，也不会因为手写序列化格式出错。
 func _build_buses() -> void:
-	for bus_name in ["Dry", "Wet"]:
+	for bus_name in ["Dry", "Wet", "Tick"]:
 		if AudioServer.get_bus_index(bus_name) != -1:
 			continue
 		var idx := AudioServer.bus_count
 		AudioServer.add_bus(idx)
 		AudioServer.set_bus_name(idx, bus_name)
 		AudioServer.set_bus_send(idx, &"Master")
+
+	# 湿声总线：给 tick/钟声一点空间感
+	var wet := AudioServer.get_bus_index(&"Wet")
+	if wet != -1 and AudioServer.get_bus_effect_count(wet) == 0:
+		var rev := AudioEffectReverb.new()
+		rev.room_size = 0.65
+		rev.damping = 0.55
+		rev.wet = 0.38
+		rev.dry = 0.0
+		AudioServer.add_bus_effect(wet, rev)
+
+	# 钟 tick 专用：只切高频，不加混响
+	var tick_bus := AudioServer.get_bus_index(&"Tick")
+	if tick_bus != -1 and AudioServer.get_bus_effect_count(tick_bus) == 0:
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = 2200.0
+		AudioServer.add_bus_effect(tick_bus, lp)
 
 	# 十几个声源 + 一声喊，不限幅就削顶。
 	# 用 ClassDB 而不是直接 new：4.3 之后叫 AudioEffectHardLimiter，

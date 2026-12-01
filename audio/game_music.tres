@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MusicSet" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/music_set.gd" id="1_set"]
+[ext_resource type="Script" path="res://scripts/audio/music_layer.gd" id="2_layer"]
+[ext_resource type="AudioStream" path="res://music/bgm_game_deep_rumble.wav" id="3_game"]
+
+[sub_resource type="Resource" id="Layer_game"]
+script = ExtResource("2_layer")
+stream = ExtResource("3_game")
+volume_db = -20.0
+loop = true
+bus = &"Master"
+
+[resource]
+script = ExtResource("1_set")
+layers = [SubResource("Layer_game")]

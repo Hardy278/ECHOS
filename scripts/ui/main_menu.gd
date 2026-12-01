@@ -15,6 +15,7 @@ const GAME_SCENE := "res://scenes/main.tscn"
 @onready var _settings: Button = $MenuUI/Root/Settings
 @onready var _quit: Button = $MenuUI/Root/Quit
 @onready var _status: Label = $MenuUI/Root/Status
+@onready var _save_select: CanvasLayer = $SaveSelect
 
 var _font: FontFile
 var _buttons: Array[Button] = []
@@ -83,13 +84,12 @@ func _load_font() -> void:
 
 func _setup_buttons() -> void:
 	_new.pressed.connect(_on_new_game)
-	_load.pressed.connect(_on_load_game)
+	_load.pressed.connect(_open_save_select)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
+	_save_select.load_requested.connect(_on_save_select_load)
 
-	_load.disabled = not SaveSystem.has_save()
-	if _load.disabled:
-		_load.text = "加载存档"
+	_load.disabled = not SaveSystem.has_any_save()
 	# 上下键在按钮之间走，回车/空格触发
 	for i in _buttons.size():
 		var b := _buttons[i]
@@ -135,16 +135,21 @@ func _emit_random() -> void:
 func _on_new_game() -> void:
 	if _leaving:
 		return
-	SaveSystem.delete_save()
+	SaveSystem.pending_slot = 0
+	SaveSystem.active_slot = 1
 	_start_game()
 
 
-func _on_load_game() -> void:
+func _open_save_select() -> void:
 	if _leaving:
 		return
-	if not SaveSystem.has_save():
-		_flash_status("没有存档")
-		return
+	_save_select.open(false)
+
+
+func _on_save_select_load(slot: int) -> void:
+	SaveSystem.pending_slot = slot
+	SaveSystem.active_slot = slot
+	_save_select.close()
 	_start_game()
 
 
@@ -153,6 +158,12 @@ func _on_settings() -> void:
 
 
 func _on_quit() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	for b in _buttons:
+		b.disabled = true
+	await Music.fade_out_all(0.35)
 	get_tree().quit()
 
 
@@ -160,6 +171,8 @@ func _start_game() -> void:
 	_leaving = true
 	for b in _buttons:
 		b.disabled = true
+	# 先从菜单混音交叉到主世界，再切场景；autoload 会接着把游戏层推上来
+	Music.set_mode(&"game", 1.2)
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 
@@ -170,4 +183,3 @@ func _flash_status(text: String) -> void:
 	tw.tween_property(_status, "modulate:a", 1.0, 0.2)
 	tw.tween_interval(1.2)
 	tw.tween_property(_status, "modulate:a", 0.0, 0.4)
-

@@ -11,6 +11,7 @@ extends Node
 ## blueberry_projectile.tscn 的 explosion_amp 上调。
 
 const BERRY_ID := &"blueberry"
+const THROW_WOOSH: AudioProfile = preload("res://audio/profiles/throw_woosh.tres")
 
 @export var projectile_scene: PackedScene = preload("res://scenes/items/blueberry_projectile.tscn")
 @export var throw_speed := 260.0
@@ -81,6 +82,7 @@ func throw_one() -> bool:
 	p.call("launch", facing, throw_speed, throw_angle_deg)
 	if p is PhysicsBody2D:
 		(p as PhysicsBody2D).add_collision_exception_with(_player)
+	Audio.play(THROW_WOOSH, _player.global_position, "throw_woosh")
 
 	_cooldown_left = maxf(use_cooldown, 0.0)
 	_cooldown_def = used_def if _cooldown_left > 0.0 else null

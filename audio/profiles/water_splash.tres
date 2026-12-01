@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AudioProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/audio_profile.gd" id="1_profile"]
+[ext_resource type="AudioStream" path="res://music/sfx_water_splash.wav" id="2_stream"]
+
+[resource]
+script = ExtResource("1_profile")
+mode = 0
+streams = [ExtResource("2_stream")]
+volume_db = -8.0
+importance = 6
+max_distance = 220.0
+attenuation = 1.2
+bus = &"Dry"
+min_interval = 0.3

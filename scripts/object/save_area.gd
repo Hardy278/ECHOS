@@ -10,6 +10,8 @@ extends Area2D
 @export var saved_text := "已保存"
 @export var failed_text := "保存失败"
 
+const SAVE_SUCCESS: AudioProfile = preload("res://audio/profiles/save_success.tres")
+
 var _player: Player
 var _busy := false
 
@@ -45,6 +47,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	_busy = true
 	_player.mark_interaction_consumed()
 	var ok := SaveSystem.save_game()
+	if ok:
+		Audio.play(SAVE_SUCCESS, _player.global_position, "save_success")
 	_player.set_prompt(self, saved_text if ok else failed_text, 30)
 
 	await get_tree().create_timer(1.0).timeout

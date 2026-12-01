@@ -5,8 +5,9 @@
 [ext_resource type="Script" uid="uid://cbwf5gq8rudy1" path="res://scripts/object/abilities/periodic_ability.gd" id="3_tick"]
 [ext_resource type="Texture2D" uid="uid://bash1ly7f2j44" path="res://sprites/bell.png" id="4_sprite"]
 [ext_resource type="Script" uid="uid://ldn7840l42f8" path="res://scripts/wave/acoustic_body.gd" id="5_body"]
-[ext_resource type="Resource" path="res://audio/profiles/bell.tres" id="6_audio"]
-[ext_resource type="Script" path="res://scripts/object/save_area.gd" id="7_save"]
+[ext_resource type="Resource" uid="uid://brlbst2y16ka7" path="res://audio/profiles/bell.tres" id="6_audio"]
+[ext_resource type="Script" uid="uid://cqnjrn5taorik" path="res://scripts/object/save_area.gd" id="7_save"]
+[ext_resource type="AudioStream" path="res://music/sfx_clock_tick_loop.wav" id="8_clock"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_save"]
 size = Vector2(48, 48)
@@ -31,15 +32,18 @@ gain = 1.4
 
 [node name="Tick" type="Node" parent="EchoSource" unique_id=1083913178]
 script = ExtResource("3_tick")
-audio = ExtResource("6_audio")
 start_immediately = true
-amp = 0.25
+amp = 0.4
+audio = ExtResource("6_audio")
 
-[node name="SaveArea" type="Area2D" parent="."]
+[node name="ClockTick" type="AudioStreamPlayer2D" parent="." unique_id=396106390]
+stream = ExtResource("8_clock")
+volume_db = -6.0
+max_distance = 240.0
+
+[node name="SaveArea" type="Area2D" parent="." unique_id=433961920]
 collision_layer = 0
-collision_mask = 1
-monitoring = true
 script = ExtResource("7_save")
 
-[node name="Shape" type="CollisionShape2D" parent="SaveArea"]
+[node name="Shape" type="CollisionShape2D" parent="SaveArea" unique_id=810567853]
 shape = SubResource("RectangleShape2D_save")

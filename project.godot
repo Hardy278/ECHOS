@@ -21,6 +21,7 @@ Channels="*res://scripts/world/channels.gd"
 SoundSampler="*res://scripts/wave/sound_sampler.gd"
 EchoLayers="*res://scripts/world/echo_layers.gd"
 Audio="*res://scripts/audio/audio_director.gd"
+Music="*res://scripts/audio/music_bed.gd"
 SaveSystem="*res://scripts/world/save_system.gd"
 
 [display]

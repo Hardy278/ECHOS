@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AudioProfile" format=3 uid="uid://cqrmd36r66jfu"]
+
+[ext_resource type="Script" uid="uid://cpbbwl8jtwt8t" path="res://scripts/audio/audio_profile.gd" id="1_profile"]
+[ext_resource type="AudioStream" path="res://music/sfx_save_success.mp3" id="2_stream"]
+
+[resource]
+script = ExtResource("1_profile")
+streams = Array[AudioStream]([ExtResource("2_stream")])
+volume_db = -12.0
+importance = 9
+max_distance = 600.0

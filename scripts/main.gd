@@ -13,6 +13,10 @@ func _ready() -> void:
 	# 当前画面用谁的听觉：现在只有 player；以后相机跟谁就换谁
 	if world != null:
 		world.active_listener = listener
-	# RoomSystem 的 begin 也是 deferred；这个排在它后面，读档会覆盖开局房间
-	if SaveSystem.has_save():
-		SaveSystem.load_game.call_deferred()
+	# 主世界背景音乐：和菜单层交叉，不重开
+	Music.set_mode(&"game", 1.2)
+	# 主菜单选中的槽位；直接启动 main 时不自动读档
+	if SaveSystem.pending_slot > 0:
+		var slot := SaveSystem.pending_slot
+		SaveSystem.pending_slot = 0
+		SaveSystem.load_game.call_deferred(slot)

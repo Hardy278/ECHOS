@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MusicSet" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/music_set.gd" id="1_set"]
+[ext_resource type="Script" path="res://scripts/audio/music_layer.gd" id="2_layer"]
+[ext_resource type="AudioStream" path="res://music/bgm_menu_drone.wav" id="3_drone"]
+[ext_resource type="AudioStream" path="res://music/bgm_menu_silent_end_loop.res" id="4_silent"]
+
+[sub_resource type="Resource" id="Layer_drone"]
+script = ExtResource("2_layer")
+stream = ExtResource("3_drone")
+volume_db = -20.0
+loop = true
+bus = &"Master"
+
+[sub_resource type="Resource" id="Layer_silent"]
+script = ExtResource("2_layer")
+stream = ExtResource("4_silent")
+volume_db = -16.0
+loop = true
+bus = &"Master"
+
+[resource]
+script = ExtResource("1_set")
+layers = [SubResource("Layer_drone"), SubResource("Layer_silent")]

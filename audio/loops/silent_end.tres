@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SeamlessLoopConfig" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/seamless_loop_config.gd" id="1_config"]
+[ext_resource type="AudioStream" path="res://music/bgm_menu_silent_end.mp3" id="2_source"]
+
+[resource]
+script = ExtResource("1_config")
+source = ExtResource("2_source")
+start_sec = 1.0
+end_sec = 6.0
+crossfade_sec = 1.0
+output_path = "res://music/bgm_menu_silent_end_loop.res"

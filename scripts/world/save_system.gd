@@ -1,6 +1,7 @@
 extends Node
 
-## 单槽存档。钟的保存点调用 save_game()；主场景启动时尝试 load_game()。
+## 多槽存档。钟的保存点写当前 active_slot；主菜单/暂停菜单的存档选择界面
+## 可以选择、读取、保存、删除任意一槽。
 ##
 ## 存的东西：
 ##   · 当前房间 coord + 玩家世界坐标
@@ -12,21 +13,51 @@ extends Node
 signal saved
 
 const VERSION := 1
+const SLOT_COUNT := 3
+const SAVE_DIR := "user://saves"
+const LEGACY_PATH := "user://savegame.json"
 
-## 测试可以改成 res:// 下的临时路径；正式游戏默认 user://
-var save_path := "user://savegame.json"
-
-
-func has_save() -> bool:
-	return FileAccess.file_exists(save_path)
-
-
-func delete_save() -> void:
-	if has_save():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+## 当前写档槽位（钟的保存点用）
+var active_slot := 1
+## 主菜单选了"读取"后，等主场景加载时消费
+var pending_slot := 0
 
 
-func save_game() -> bool:
+func _ready() -> void:
+	_ensure_dir()
+	_migrate_legacy()
+
+
+func slot_path(slot: int) -> String:
+	return "%s/slot_%d.json" % [SAVE_DIR, clampi(slot, 1, SLOT_COUNT)]
+
+
+func has_save(slot := -1) -> bool:
+	if slot < 0:
+		slot = active_slot
+	return FileAccess.file_exists(slot_path(slot))
+
+
+func has_any_save() -> bool:
+	for i in range(1, SLOT_COUNT + 1):
+		if has_save(i):
+			return true
+	return false
+
+
+func delete_save(slot := -1) -> void:
+	if slot < 0:
+		slot = active_slot
+	var path := slot_path(slot)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## 当前这一局写到哪个槽。不传 = active_slot。
+func save_game(slot := -1) -> bool:
+	if slot < 0:
+		slot = active_slot
+	active_slot = clampi(slot, 1, SLOT_COUNT)
 	var player := get_tree().get_first_node_in_group("player") as Player
 	var rooms := get_tree().get_first_node_in_group("room_system") as RoomSystem
 	if player == null or rooms == null or rooms.current == null:
@@ -37,6 +68,7 @@ func save_game() -> bool:
 		push_error("SaveSystem: 玩家没有 Inventory")
 		return false
 
+	_ensure_dir()
 	var pos := player.global_position
 	var data := {
 		"version": VERSION,
@@ -44,11 +76,12 @@ func save_game() -> bool:
 		"player": [pos.x, pos.y],
 		"channels": Channels.snapshot(),
 		"inventory": inv.snapshot(),
+		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	var f := FileAccess.open(slot_path(active_slot), FileAccess.WRITE)
 	if f == null:
-		push_error("SaveSystem: 打不开存档路径 %s" % save_path)
+		push_error("SaveSystem: 打不开存档路径 %s" % slot_path(active_slot))
 		return false
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
@@ -56,10 +89,13 @@ func save_game() -> bool:
 	return true
 
 
-func load_game() -> bool:
-	if not has_save():
+func load_game(slot := -1) -> bool:
+	if slot < 0:
+		slot = active_slot
+	if not has_save(slot):
 		return false
-	var text := FileAccess.get_file_as_string(save_path)
+	active_slot = clampi(slot, 1, SLOT_COUNT)
+	var text := FileAccess.get_file_as_string(slot_path(active_slot))
 	var data = JSON.parse_string(text)
 	if not (data is Dictionary):
 		push_error("SaveSystem: 存档不是合法 JSON")
@@ -92,6 +128,35 @@ func load_game() -> bool:
 	if inv != null:
 		inv.restore(data.get("inventory", {}), _item_defs())
 	return true
+
+
+## 菜单显示用：没有存档返回空串
+func slot_timestamp(slot: int) -> String:
+	if not has_save(slot):
+		return ""
+	var t := FileAccess.get_modified_time(slot_path(slot))
+	if t <= 0:
+		return ""
+	var dt := Time.get_datetime_dict_from_unix_time(t)
+	return "%04d-%02d-%02d %02d:%02d" % [
+			int(dt.year), int(dt.month), int(dt.day), int(dt.hour), int(dt.minute)]
+
+
+func _ensure_dir() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
+
+
+## 旧的单槽存档自动搬进槽 1，不丢档。
+func _migrate_legacy() -> void:
+	if not FileAccess.file_exists(LEGACY_PATH) or has_save(1):
+		return
+	var text := FileAccess.get_file_as_string(LEGACY_PATH)
+	if text.is_empty():
+		return
+	var f := FileAccess.open(slot_path(1), FileAccess.WRITE)
+	if f != null:
+		f.store_string(text)
+		f.close()
 
 
 ## res://items/*.tres 扫一遍，id → ItemDef。读档时把 id 还原成资源。

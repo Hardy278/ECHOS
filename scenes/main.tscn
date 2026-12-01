@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://b7xjx0xemfb25" path="res://scripts/world/water.gd" id="6_water"]
 [ext_resource type="Script" uid="uid://b3tr0065p2lxq" path="res://scripts/ui/inventory_ui.gd" id="7_inv_ui"]
 [ext_resource type="Script" uid="uid://bfibbyuj5jul" path="res://scripts/ui/interact_prompt.gd" id="8_prompt"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="9_pause"]
 
 [node name="Main" type="Node2D" unique_id=802096083]
 script = ExtResource("1_main")
@@ -63,3 +64,5 @@ player = NodePath("../Player")
 
 [node name="Water" type="Node2D" parent="." unique_id=691514747]
 script = ExtResource("6_water")
+
+[node name="PauseMenu" parent="." instance=ExtResource("9_pause")]

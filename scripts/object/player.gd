@@ -16,6 +16,7 @@ signal dash_started
 signal dash_ended
 
 const GameConst := preload("res://scripts/world/constants.gd")
+const GRASS_RUSTLE: AudioProfile = preload("res://audio/profiles/grass_rustle.tres")
 
 @export var speed := 70.0           ## 水平走速（单位/秒）
 ## 重力加速度不在这里：全局只有 GameConst.GRAVITY 一份，直接引用。
@@ -77,6 +78,10 @@ var _perch_ladder: Ladder = null
 var _ladder_grace := 0.0
 ## 这一次空中跳跃是不是从梯子/梯子顶蹬出来的；只有它能落回梯子顶站住
 var _ladder_jump := false
+## 当前踩着的 GroundGrass（Area2D）。有多块时用字典去重。
+var _grass_contacts: Dictionary = {}
+## 走路时的草丛窸窣节拍
+var _step_timer := 0.0
 
 
 func _enter_tree() -> void:
@@ -137,6 +142,21 @@ func clear_prompt(source: Object) -> void:
 ## 当前显示中的最高提示优先级；没有提示是 -1。
 func prompt_priority() -> int:
 	return _prompt_priority
+
+
+## GroundGrass 进出时登记/注销接触。
+func set_grass_contact(grass: Node, on: bool) -> void:
+	if on:
+		_grass_contacts[grass] = true
+	else:
+		_grass_contacts.erase(grass)
+
+
+func is_on_grass() -> bool:
+	for g in _grass_contacts.keys():
+		if not is_instance_valid(g):
+			_grass_contacts.erase(g)
+	return not _grass_contacts.is_empty()
 
 
 func _emit_prompt() -> void:
@@ -241,6 +261,23 @@ func _physics_process(delta: float) -> void:
 		landed.emit(clampf(_fall_speed / 300.0, 0.0, 1.0))
 		_fall_speed = 0.0
 		_ladder_jump = false
+	_update_footsteps(delta)
+
+
+## 只在草地上走路时出草丛窸窣；冷却 0.55 秒。
+func _update_footsteps(delta: float) -> void:
+	if not is_on_floor() or _seated or absf(velocity.x) < 10.0:
+		_step_timer = 0.0
+		return
+	if not is_on_grass():
+		_step_timer = 0.0
+		return
+
+	_step_timer -= delta
+	if _step_timer > 0.0:
+		return
+	_step_timer = 0.55
+	Audio.play(GRASS_RUSTLE, global_position + Vector2(0, 6), "player_grass_rustle")
 
 
 # ---------------------------------------------------------------- 爬梯
