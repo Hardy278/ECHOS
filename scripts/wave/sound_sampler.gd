@@ -4,12 +4,13 @@ extends Node
 ##
 ## 把"从 GPU 读回声场"这件事**集中成每 N 个物理帧一次**。
 ##
-## 采两路：
+## 采样：
 ##   · 玩家自己那一路（喊叫 / 落地 / 心跳 / 激波）
-##   · `explosion_sources` 组里的临时爆炸源（蓝浆果摔炮等）
+##   · 所有 `EchoSource.contributes_to_environment == true` 的临时声源
+##     （蓝浆果爆炸等；以后钟、水、其他环境声也可以打开这个标记）
 ##
-## 取所有采样源在同一像素上的最大包络 B。这样声控门能听见爆炸，
-## 又不会把门自己的回声源算进去（门不在这个组里）。
+## 取所有采样源在同一像素上的最大包络 B。这样声控门能听见环境声，
+## 又不会把门自己的回声源算进去（门不打开这个标记）。
 ##
 ## 世界坐标 = 场 texel 坐标（1 texel = 1 世界单位，房间原点就是场原点），
 ## 所以这里不做任何换算，直接靠坐标取像素。
@@ -18,8 +19,6 @@ extends Node
 const SAMPLE_EVERY := 6
 ## 算梯度时的取样间距（world = texel）
 const GRAD_STEP := 2.0
-## 额外要听的临时声源组
-const EXTRA_GROUP := &"explosion_sources"
 
 ## Node → Image。所有源每 N 帧读一次；查询时只做 get_pixel
 var _imgs: Dictionary = {}
@@ -38,9 +37,14 @@ func _refresh() -> void:
 	var player_src := _find_player_source()
 	if player_src != null:
 		sources.append(player_src)
-	for n in get_tree().get_nodes_in_group(EXTRA_GROUP):
-		if n is Node and not sources.has(n):
-			sources.append(n)
+
+	for n in get_tree().get_nodes_in_group("echo_sources"):
+		var src := n as EchoSource
+		if src == null or not is_instance_valid(src):
+			continue
+		if not src.contributes_to_environment or sources.has(src):
+			continue
+		sources.append(src)
 
 	var next: Dictionary = {}
 	for s in sources:

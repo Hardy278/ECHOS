@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AudioProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://cpbbwl8jtwt8t" path="res://scripts/audio/audio_profile.gd" id="1_profile"]
+[ext_resource type="AudioStream" path="res://music/MENU_Pick.wav" id="2_stream"]
+
+[resource]
+script = ExtResource("1_profile")
+streams = Array[AudioStream]([ExtResource("2_stream")])
+volume_db = -14.0
+importance = 3
+max_distance = 550.0
+attenuation = 1.0

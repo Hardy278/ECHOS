@@ -146,17 +146,29 @@ func _ensure_dir() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
 
 
-## 旧的单槽存档自动搬进槽 1，不丢档。
+## 旧的单槽存档自动搬进槽 1，然后退休旧文件。
+## 不能留着旧文件：删掉槽 1 后下次启动它会再次被迁移回来。
 func _migrate_legacy() -> void:
-	if not FileAccess.file_exists(LEGACY_PATH) or has_save(1):
+	if not FileAccess.file_exists(LEGACY_PATH):
 		return
-	var text := FileAccess.get_file_as_string(LEGACY_PATH)
-	if text.is_empty():
+	if not has_save(1):
+		var text := FileAccess.get_file_as_string(LEGACY_PATH)
+		if not text.is_empty():
+			var f := FileAccess.open(slot_path(1), FileAccess.WRITE)
+			if f != null:
+				f.store_string(text)
+				f.close()
+				_retire_legacy()
+				return
+		# 复制失败/空文件：保留原文件，下次再试
 		return
-	var f := FileAccess.open(slot_path(1), FileAccess.WRITE)
-	if f != null:
-		f.store_string(text)
-		f.close()
+	_retire_legacy()
+
+
+func _retire_legacy() -> void:
+	var err := DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_PATH))
+	if err != OK:
+		push_warning("SaveSystem: 旧存档迁移后无法删除 %s (%d)" % [LEGACY_PATH, err])
 
 
 ## res://items/*.tres 扫一遍，id → ItemDef。读档时把 id 还原成资源。

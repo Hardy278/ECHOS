@@ -27,8 +27,8 @@ var _exploded := false
 
 
 func _ready() -> void:
-	# SoundSampler 会额外读这个组里的场，声控门/草才听得见爆炸
-	_echo.add_to_group("explosion_sources")
+	# 声控门/草通过 SoundSampler 读所有标记为环境声源的场
+	_echo.contributes_to_environment = true
 
 
 func launch(facing: float, speed: float, angle_deg: float) -> void:

@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const PixelFontLoader := preload("res://scripts/ui/pixel_font.gd")
 const MENU_SCENE := "res://scenes/menu.tscn"
+const UI_CLICK: AudioProfile = preload("res://audio/profiles/ui_click.tres")
 
 @onready var _dim: ColorRect = $Dim
 @onready var _main_ui: Control = $MainUI
@@ -33,6 +34,8 @@ func _ready() -> void:
 	_settings.pressed.connect(_on_settings)
 	_quit_to_menu.pressed.connect(_on_quit_to_menu)
 	_quit_game.pressed.connect(_on_quit_game)
+	for b in _buttons:
+		b.pressed.connect(_play_ui_click)
 	_save_select.load_requested.connect(_on_save_select_load)
 
 
@@ -100,6 +103,10 @@ func _load_font() -> void:
 	for b in _buttons:
 		b.add_theme_font_override("font", font)
 	_status.add_theme_font_override("font", font)
+
+
+func _play_ui_click() -> void:
+	Audio.play_ui(UI_CLICK)
 
 
 func _setup_focus() -> void:

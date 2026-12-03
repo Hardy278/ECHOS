@@ -12,6 +12,7 @@ extends DoorBase
 
 func _ready() -> void:
 	super._ready()
+	Channels.register_door_channels(id, channels)
 
 	for c in channels:
 		if not Channels.is_valid_channel(c):
@@ -26,7 +27,7 @@ func _ready() -> void:
 	if not Channels.is_opened(id) and Channels.is_all_fired(channels):
 		# 两条信道是在别的房间按的，门当时没加载，没收到 fired 信号；
 		# 这里补开，不能只靠 is_opened（那要门在场开过一次才会记）。
-		_apply_open(false)
+		_apply_open(false, false)
 	else:
 		restore_open_state()
 	if _opened and not Channels.is_all_fired(channels):
@@ -42,11 +43,11 @@ func _on_fired(channel: StringName) -> void:
 		return
 
 	_refresh_state()
-	# 每按下一个按钮，门先响一声/闪一下，给"这条信道收到了"的反馈。
-	# 最后一条响完再开门，开门本身不再重复响（_apply_open(false)）。
+	# 开锁声由按下的 Switch 在按钮位置播放；门这边只负责开门声。
+	var completes := Channels.is_all_fired(channels)
 	_ring()
 
-	if Channels.is_all_fired(channels):
+	if completes:
 		_apply_open(false)
 
 

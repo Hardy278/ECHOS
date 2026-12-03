@@ -14,12 +14,15 @@ extends Resource
 ##   · 怎么捡、怎么丢、怎么显示（Inventory / UI / 其他系统）
 ##
 ## 世界实体引用它；它不反向引用世界实体。
+## 具体"怎么用"（投掷等）放在可选的 ThrowSpec 里，ItemDef 只持有引用。
 
 @export var id: StringName = &""
 @export var display_name := ""
 @export_multiline var description := ""
 @export var icon: Texture2D
 @export_range(1, 999) var max_stack := 1
+## 可选使用方式；没有 = 这件物品不能被投掷
+@export var throw_spec: Resource
 
 
 func is_valid() -> bool:

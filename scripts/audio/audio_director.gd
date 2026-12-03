@@ -11,20 +11,24 @@ extends Node
 ## 声道池挂在 root 而不是房间下：RoomSystem 切房会 queue_free 掉旧房间，
 ## 声音如果挂在房间里，一声关门会被砍在中间。挂在 root 上，尾巴自然响完。
 
-## 池子大小。一屏一间房，十几条同时响已经很密了。
-const POOL := 12
+## 池子大小。硬左右分声需要双声道槽，所以比原来多一倍。
+const POOL := 24
 ## 普通声音用不满整池：最后这几条留给 importance >= AudioProfile.CRITICAL。
 const RESERVE := 2
+## 横向多远完全分到左/右；这个范围内做等功率交叉，不硬切。
+const PAN_RANGE := 48.0
 
 ## 总开关。**运行时**在远程检查器里关掉它，整条音频链路立刻变空操作，
 ## 用来现场判断"某个掉帧到底是不是音频的锅"。
 @export var enabled := true
 
 var _world: Node2D
-var _idle: Array[AudioStreamPlayer2D] = []
+var _idle: Array[AudioStreamPlayer] = []
+## UI 点击等非空间声音：没有位置，也不参与距离衰减。
+var _ui_player: AudioStreamPlayer
 ## 正在响的一次性声道：[{p, profile, imp}]
 var _live: Array = []
-## sustain 循环：profile → {p, owner}
+## sustain 循环：profile → {pL, pR, owner, at}
 var _loops: Dictionary = {}
 ## profile → 变体游标（轮转）
 var _rot: Dictionary = {}
@@ -45,17 +49,15 @@ func _ready() -> void:
 		_idle.append(p)
 
 
-func _make_player() -> AudioStreamPlayer2D:
-	var p := AudioStreamPlayer2D.new()
+func _make_player() -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
 	p.bus = &"Dry"
-	p.panning_strength = 1.0
 	return p
 
 
-## Dry / Wet 两条总线，Master 上挂限幅。
-## 用代码建而不是 .tres：改起来看得见，也不会因为手写序列化格式出错。
+## Dry / Wet / Tick / UI 四条基础总线；Master 上挂限幅。
 func _build_buses() -> void:
-	for bus_name in ["Dry", "Wet", "Tick"]:
+	for bus_name in ["Dry", "Wet", "Tick", "UI"]:
 		if AudioServer.get_bus_index(bus_name) != -1:
 			continue
 		var idx := AudioServer.bus_count
@@ -73,6 +75,27 @@ func _build_buses() -> void:
 		rev.dry = 0.0
 		AudioServer.add_bus_effect(wet, rev)
 
+	# 干声总线：保持中性，真正的左右分离交给下面的 L/R 总线。
+	var dry := AudioServer.get_bus_index(&"Dry")
+	if dry != -1 and AudioServer.get_bus_effect_count(dry) == 0:
+		var stereo := AudioEffectStereoEnhance.new()
+		stereo.pan_pullout = 1.0
+		AudioServer.add_bus_effect(dry, stereo)
+
+	# 每个基础总线派生 L/R 两条硬声部。
+	for base in ["Dry", "Wet", "Tick"]:
+		for side in ["L", "R"]:
+			var bus_name := "%s_%s" % [side, base]
+			if AudioServer.get_bus_index(bus_name) != -1:
+				continue
+			var idx := AudioServer.bus_count
+			AudioServer.add_bus(idx)
+			AudioServer.set_bus_name(idx, bus_name)
+			AudioServer.set_bus_send(idx, StringName(base))
+			var panner := AudioEffectPanner.new()
+			panner.pan = -1.0 if side == "L" else 1.0
+			AudioServer.add_bus_effect(idx, panner)
+
 	# 钟 tick 专用：只切高频，不加混响
 	var tick_bus := AudioServer.get_bus_index(&"Tick")
 	if tick_bus != -1 and AudioServer.get_bus_effect_count(tick_bus) == 0:
@@ -80,9 +103,14 @@ func _build_buses() -> void:
 		lp.cutoff_hz = 2200.0
 		AudioServer.add_bus_effect(tick_bus, lp)
 
+	# UI 点击：削掉高频，避免按键声太尖
+	var ui_bus := AudioServer.get_bus_index(&"UI")
+	if ui_bus != -1 and AudioServer.get_bus_effect_count(ui_bus) == 0:
+		var ui_lp := AudioEffectLowPassFilter.new()
+		ui_lp.cutoff_hz = 1600.0
+		AudioServer.add_bus_effect(ui_bus, ui_lp)
+
 	# 十几个声源 + 一声喊，不限幅就削顶。
-	# 用 ClassDB 而不是直接 new：4.3 之后叫 AudioEffectHardLimiter，
-	# 老名字在不同版本上不一定还在，缺了也不该整个 autoload 挂掉。
 	var master := AudioServer.get_bus_index(&"Master")
 	if master != -1 and AudioServer.get_bus_effect_count(master) == 0:
 		for cls in ["AudioEffectHardLimiter", "AudioEffectLimiter"]:
@@ -96,7 +124,7 @@ func _process(_delta: float) -> void:
 	# finished 信号在换流 / stop() 时不一定发，统一每帧扫 playing 更省心。
 	for i in range(_live.size() - 1, -1, -1):
 		var e: Dictionary = _live[i]
-		var p: AudioStreamPlayer2D = e.p
+		var p: AudioStreamPlayer = e.p
 		if not is_instance_valid(p) or not p.playing:
 			_live.remove_at(i)
 			if is_instance_valid(p) and not _idle.has(p):
@@ -112,8 +140,32 @@ func _process(_delta: float) -> void:
 	if pl != null:
 		_listener = pl.global_position
 
+	# 循环也要跟着听者走，否则钟声会停在创建时的左右位置。
+	for prof in _loops.keys():
+		var e: Dictionary = _loops[prof]
+		if not is_instance_valid(e.pL) or not is_instance_valid(e.pR):
+			continue
+		var at: Vector2 = e.at
+		if e.owner is Node2D:
+			at = (e.owner as Node2D).global_position
+		_apply_loop_pan(e, at)
+
 
 # ---------------------------------------------------------------- 对外
+
+## 非空间的 UI 声音（按钮点击等）。
+func play_ui(profile: AudioProfile) -> void:
+	if not enabled or profile == null or profile.is_silent():
+		return
+	if _ui_player == null:
+		_ui_player = AudioStreamPlayer.new()
+		_ui_player.name = "UI"
+		_ui_player.bus = &"UI"
+		add_child(_ui_player)
+	_ui_player.stream = _next_stream(profile)
+	_ui_player.volume_db = profile.volume_db
+	_ui_player.play()
+
 
 ## 一次性声音。`key` 非空时按 profile.min_interval 去重（同一把门的两次触发）。
 func play(profile: AudioProfile, at: Vector2, key := "") -> void:
@@ -123,56 +175,89 @@ func play(profile: AudioProfile, at: Vector2, key := "") -> void:
 		return                    # 没做素材 = 静默，不借声道也不报警
 	if not key.is_empty() and _too_soon(profile, key):
 		return
+	var pl := get_tree().get_first_node_in_group("player") as Node2D
+	if pl != null:
+		_listener = pl.global_position
 	var stream := _next_stream(profile)
 	if stream == null:
 		return
-	var p := _take_slot(profile.importance)
-	if p == null:
-		return                    # 池子满了且抢不动 = 这条声音丢掉
-	p.stream = stream
-	p.global_position = at
-	p.max_distance = profile.max_distance
-	p.attenuation = profile.attenuation
-	p.bus = profile.bus
-	p.volume_db = profile.volume_db
-	p.play()
-	_live.append({"p": p, "profile": profile, "imp": profile.importance})
+	var gains := _pan_gains(at)
+	var left := _take_slot(profile.importance)
+	if left == null:
+		return
+	var right := _take_slot(profile.importance)
+	_setup_voice(left, stream, at, profile, "L", gains.x)
+	_live.append({"p": left, "profile": profile, "imp": profile.importance})
+	if right != null:
+		_setup_voice(right, stream, at, profile, "R", gains.y)
+		_live.append({"p": right, "profile": profile, "imp": profile.importance})
 	if not key.is_empty():
 		_last[key] = Time.get_ticks_msec()
 
 
+## 等功率交叉：一条声源由 L/R 两个播放器同时播放，靠音量而不是切总线来定位。
+func _setup_voice(p: AudioStreamPlayer, stream: AudioStream, at: Vector2,
+		profile: AudioProfile, side: String, gain: float) -> void:
+	p.stream = stream
+	p.bus = _side_bus(profile.bus, side)
+	p.pitch_scale = 1.0
+	p.volume_db = profile.volume_db + _distance_db(at, profile) \
+			+ linear_to_db(maxf(gain, 0.001))
+	p.play()
+
+
 ## 持续声音：**同一个 profile 只占一条循环**（7 个果实 = 1 条）。
 ## 位置只接受离听者更近的那个贡献者——7 个来源每帧轮流写位置会抖。
-##
-## 循环是**素材自己的属性**（WAV 的 loop_mode / OGG 的 loop），播放器没有 loop 开关：
-## 所以 SUSTAINED 的 profile 里必须放已经开了循环的 stream，否则它播一遍就停。
 func sustain(profile: AudioProfile, at: Vector2, owner: Node) -> void:
 	if not enabled:
 		return
 	if profile == null or profile.is_silent() or owner == null:
 		return
+	var pl := get_tree().get_first_node_in_group("player") as Node2D
+	if pl != null:
+		_listener = pl.global_position
 	var e = _loops.get(profile)
 	if e != null:
-		var cur: AudioStreamPlayer2D = e.p
-		if is_instance_valid(cur) and cur.playing:
+		var cur_l: AudioStreamPlayer = e.pL
+		var cur_r: AudioStreamPlayer = e.pR
+		if is_instance_valid(cur_l) and cur_l.playing:
 			e.owner = owner                     # 续期：还有人在响
-			if at.distance_squared_to(_listener) < cur.global_position.distance_squared_to(_listener):
-				cur.global_position = at
+			if e.at != at or e.listener != _listener:
+				_apply_loop_pan(e, at)
 			return
 	var stream := _next_stream(profile)
 	if stream == null:
 		return
-	var p := _take_slot(AudioProfile.CRITICAL)   # 循环不被抢
-	if p == null:
+	var gains := _pan_gains(at)
+	var left := _take_slot(AudioProfile.CRITICAL)   # 循环不被抢
+	var right := _take_slot(AudioProfile.CRITICAL)
+	if left == null or right == null:
+		if left != null:
+			left.stop()
+			_idle.append(left)
 		return
-	p.stream = stream
-	p.global_position = at
-	p.max_distance = profile.max_distance
-	p.attenuation = profile.attenuation
-	p.bus = profile.bus
-	p.volume_db = profile.volume_db
-	p.play()
-	_loops[profile] = {"p": p, "owner": owner}
+	_setup_voice(left, stream, at, profile, "L", gains.x)
+	_setup_voice(right, stream, at, profile, "R", gains.y)
+	_loops[profile] = {
+		"pL": left, "pR": right, "owner": owner,
+		"profile": profile, "profile_bus": profile.bus,
+		"profile_volume": profile.volume_db,
+		"at": at, "listener": _listener,
+	}
+
+
+func _apply_loop_pan(e: Dictionary, at: Vector2) -> void:
+	var gains := _pan_gains(at)
+	var cur_l: AudioStreamPlayer = e.pL
+	var cur_r: AudioStreamPlayer = e.pR
+	cur_l.bus = _side_bus(e.profile_bus, "L")
+	cur_r.bus = _side_bus(e.profile_bus, "R")
+	cur_l.volume_db = e.profile_volume + _distance_db(at, e.profile) \
+			+ linear_to_db(maxf(gains.x, 0.001))
+	cur_r.volume_db = e.profile_volume + _distance_db(at, e.profile) \
+			+ linear_to_db(maxf(gains.y, 0.001))
+	e.at = at
+	e.listener = _listener
 
 
 ## 收掉一条循环（激波推进结束、持有者要走）。
@@ -183,18 +268,17 @@ func release(profile: AudioProfile) -> void:
 	if e == null:
 		return
 	_loops.erase(profile)
-	var p: AudioStreamPlayer2D = e.p
-	if not is_instance_valid(p):
-		return
-	p.stop()
-	if not _idle.has(p):
-		_idle.append(p)
+	for p in [e.pL, e.pR]:
+		if is_instance_valid(p):
+			p.stop()
+			if not _idle.has(p):
+				_idle.append(p)
 
 
 ## 切房 / 重开时清干净（现在没人调，留给以后"整房静音"用）。
 func stop_all() -> void:
 	for i in range(_live.size() - 1, -1, -1):
-		var p: AudioStreamPlayer2D = _live[i].p
+		var p: AudioStreamPlayer = _live[i].p
 		if is_instance_valid(p):
 			p.stop()
 			if not _idle.has(p):
@@ -212,7 +296,6 @@ func listener_position() -> Vector2:
 	return _listener
 
 
-## 池子里还有几条一次性声音在响（探针 / HUD 用）
 func live_count() -> int:
 	return _live.size()
 
@@ -227,14 +310,38 @@ func loop_count() -> int:
 
 # ---------------------------------------------------------------- 内部
 
-## 拿一条声道。池子空了就抢 importance 最低的那条；关键音和循环都不会被抢。
-func _take_slot(imp: int) -> AudioStreamPlayer2D:
+## 左右完全分开的两条总线；横向距离在 PAN_RANGE 内做等功率交叉，不做硬切。
+func _side_bus(base: StringName, side: String) -> StringName:
+	var bus_name := "%s_%s" % [side, base]
+	return StringName(bus_name) if AudioServer.get_bus_index(bus_name) != -1 else base
+
+
+## 返回 (left_gain, right_gain)，等功率。
+func _pan_gains(at: Vector2) -> Vector2:
+	var t := clampf((at.x - _listener.x) / PAN_RANGE, -1.0, 1.0)
+	# 近中心也更快偏向一侧，避免左右听起来差不多；仍然连续，不硬切。
+	var pan := signf(t) * pow(absf(t), 0.65)
+	return Vector2(sqrt((1.0 - pan) * 0.5), sqrt((1.0 + pan) * 0.5))
+
+
+## 普通播放器没有 2D 衰减，距离音量在这里手动算。
+func _distance_db(at: Vector2, profile: AudioProfile) -> float:
+	if profile.max_distance <= 0.0:
+		return 0.0
+	var d := at.distance_to(_listener)
+	if d >= profile.max_distance:
+		return -60.0
+	var falloff := pow(1.0 - d / profile.max_distance, maxf(profile.attenuation, 0.01))
+	return linear_to_db(maxf(falloff, 0.001))
+
+
+func _take_slot(imp: int) -> AudioStreamPlayer:
 	var reserved := 0 if imp >= AudioProfile.CRITICAL else RESERVE
 	if _idle.size() <= reserved:
 		var v := _weakest(imp)
 		if v < 0:
 			return null
-		var p: AudioStreamPlayer2D = _live[v].p
+		var p: AudioStreamPlayer = _live[v].p
 		_live.remove_at(v)
 		p.stop()
 		return p

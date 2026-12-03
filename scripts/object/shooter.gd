@@ -20,6 +20,7 @@ extends Node2D
 var _player: Player
 var _seated := false
 var _dir := 1.0
+var _prompt := ""
 
 @onready var _sprite: Sprite2D = $Sprite
 
@@ -58,28 +59,28 @@ func _process(_delta: float) -> void:
 	if _player.was_interaction_consumed():
 		return
 	if not _seated and _player.has_interaction_focus():
-		_player.hint = ""
+		_clear_prompt()
 		return
 
 	if not _seated:
 		# 只有站在地上才能坐
 		if _player.is_on_floor():
-			_player.hint = "按 X 坐下"
+			_set_prompt("按 X 坐下")
 			if Input.is_action_just_pressed("sit"):
 				_seated = true
 				_player.sit()
 		else:
-			_player.hint = ""
+			_clear_prompt()
 		return
 
 	# 坐着：A/D 只改朝向
-	_player.hint = "按 A/D 调整方向  按 X 发射"
+	_set_prompt("按 A/D 调整方向  按 X 发射")
 	var ix := Input.get_axis("move_left", "move_right")
 	if not is_zero_approx(ix):
 		_dir = signf(ix)
 	if Input.is_action_just_pressed("sit"):
 		_seated = false
-		_player.hint = ""
+		_clear_prompt()
 		_player.launch(_dir, power, max_speed, dash_time)
 
 
@@ -87,5 +88,22 @@ func _stand() -> void:
 	if _player != null:
 		if _seated:
 			_player.stand()
-		_player.hint = ""
+		_clear_prompt()
 	_seated = false
+
+
+## 用统一的 Player 提示接口，且只在文字变化时发信号，避免每帧刷 UI。
+func _set_prompt(text: String) -> void:
+	if text == _prompt:
+		return
+	_prompt = text
+	if _player != null:
+		_player.set_prompt(self, text, Player.PROMPT_PRIORITY_SHOOTER)
+
+
+func _clear_prompt() -> void:
+	if _prompt.is_empty():
+		return
+	_prompt = ""
+	if _player != null:
+		_player.clear_prompt(self)

@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://cl6btdb0ospfu" path="res://tiles/door_and_buttom.png" id="4_art"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_touch"]
-size = Vector2(16, 16)
+size = Vector2(12, 8)
 
 [node name="Switch" type="Area2D" unique_id=484367107]
 collision_layer = 0
@@ -20,6 +20,7 @@ region_enabled = true
 region_rect = Rect2(16, 48, 8, 8)
 
 [node name="Shape" type="CollisionShape2D" parent="." unique_id=81129446]
+position = Vector2(0, 4)
 shape = SubResource("RectangleShape2D_touch")
 
 [node name="Body" type="Node2D" parent="." unique_id=1768094466]

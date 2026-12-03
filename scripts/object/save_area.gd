@@ -25,7 +25,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if not (body is Player):
 		return
 	_player = body as Player
-	_player.set_prompt(self, prompt_text, 20)
+	_player.set_prompt(self, prompt_text, Player.PROMPT_PRIORITY_SAVE)
 
 
 func _on_body_exited(body: Node2D) -> void:
@@ -49,9 +49,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var ok := SaveSystem.save_game()
 	if ok:
 		Audio.play(SAVE_SUCCESS, _player.global_position, "save_success")
-	_player.set_prompt(self, saved_text if ok else failed_text, 30)
+	_player.set_prompt(self, saved_text if ok else failed_text,
+			Player.PROMPT_PRIORITY_SAVE_RESULT)
 
 	await get_tree().create_timer(1.0).timeout
 	_busy = false
 	if is_instance_valid(_player) and _player != null and is_inside_tree():
-		_player.set_prompt(self, prompt_text, 20)
+		_player.set_prompt(self, prompt_text, Player.PROMPT_PRIORITY_SAVE)

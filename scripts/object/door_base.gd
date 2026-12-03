@@ -23,6 +23,7 @@ extends StaticBody2D
 const TOP_X := [16, 32, 48, 64]
 ## 响完多久清场（要比 EchoSource 的 LIVE_SEC = 2.6 稍长，等它衰减干净）
 const CLEAR_AFTER := 2.8
+const DOOR_OPEN: AudioProfile = preload("res://audio/profiles/door_open.tres")
 
 var _opened := false
 var _ring_gen := 0
@@ -56,10 +57,13 @@ func _allow_duplicate_id() -> bool:
 ## 重进房间：这扇门开过，就还是开着的样子（不放那一声）
 func restore_open_state() -> void:
 	if Channels.is_opened(id):
-		_apply_open(false)
+		_apply_open(false, false)
 
 
-func _apply_open(ring: bool) -> void:
+func _apply_open(ring: bool, with_sound := true) -> void:
+	if with_sound and not _opened:
+		Audio.play(DOOR_OPEN, global_position, "door_open")
+
 	_opened = true
 	Channels.mark_opened(id)
 

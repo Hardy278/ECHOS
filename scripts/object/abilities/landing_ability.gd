@@ -4,6 +4,9 @@ extends SoundAbility
 
 @export var amp_min := 0.05
 @export var signal_name := &"landed"
+## 落地速度低于这个值就当普通落脚，不播放摔落声。
+## landed 的 strength 现在以 600 为基准归一，所以 480 ≈ 高处的明显摔落。
+@export var min_fall_speed := 480.0
 
 var _pending := -1.0
 var _connected := false
@@ -18,7 +21,11 @@ func _ready() -> void:
 
 
 func _on_signed(strength: float) -> void:
-	_pending = clampf(strength, 0.0, 1.0)
+	var s := clampf(strength, 0.0, 1.0)
+	# 小跳、走下小台阶不播；只有摔得够重才进入待发。
+	if s * 600.0 < min_fall_speed:
+		return
+	_pending = s
 
 
 func _tick(_delta: float) -> float:

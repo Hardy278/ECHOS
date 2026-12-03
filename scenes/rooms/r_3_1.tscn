@@ -32,7 +32,7 @@ normal_map = ExtResource("5_fq6gt")
 normal_strength = 0.8
 
 [node name="Bell" parent="." unique_id=986843742 instance=ExtResource("6_ww1qw")]
-position = Vector2(263, 179)
+position = Vector2(263, 172)
 
 [node name="Grass" type="Node2D" parent="." unique_id=2133940164]
 

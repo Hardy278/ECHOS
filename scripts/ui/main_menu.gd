@@ -7,6 +7,7 @@ extends Node2D
 
 const FONT_PATH := "res://fonts/fusion-pixel-12px-proportional-zh_hans.ttf"
 const GAME_SCENE := "res://scenes/main.tscn"
+const UI_CLICK: AudioProfile = preload("res://audio/profiles/ui_click.tres")
 
 @onready var _echo: EchoSource = $EchoSource
 @onready var _title: Label = $MenuUI/Root/Title
@@ -87,6 +88,8 @@ func _setup_buttons() -> void:
 	_load.pressed.connect(_open_save_select)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
+	for b in _buttons:
+		b.pressed.connect(_play_ui_click)
 	_save_select.load_requested.connect(_on_save_select_load)
 
 	_load.disabled = not SaveSystem.has_any_save()
@@ -97,6 +100,10 @@ func _setup_buttons() -> void:
 			b.focus_neighbor_top = _buttons[i - 1].get_path()
 		if i < _buttons.size() - 1:
 			b.focus_neighbor_bottom = _buttons[i + 1].get_path()
+
+
+func _play_ui_click() -> void:
+	Audio.play_ui(UI_CLICK)
 
 
 func _prepare_intro() -> void:

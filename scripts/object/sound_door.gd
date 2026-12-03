@@ -84,13 +84,13 @@ func _shared_sensed() -> float:
 	return v
 
 
-func _apply_open(ring: bool) -> void:
+func _apply_open(ring: bool, with_sound := true) -> void:
 	for b in _bars:
 		b.visible = false
 	for b in _bar_bodies:
 		b.queue_free()          # 门开了就没人再听，柱子的声学形状也一起撤掉
 	_bar_bodies.clear()
-	super._apply_open(ring)
+	super._apply_open(ring, with_sound)
 
 
 ## 两条音条：门板砍掉左右各 1 像素之后空出来的那两列，纯色，靠光照显形。

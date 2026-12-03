@@ -10,8 +10,15 @@ extends Node2D
 ## 只留形状，声音照穿——不然它自己的声源会被自己的轮廓挡住）。
 ## 发声由子节点 EchoSource 负责，定时由 EchoSource/Tick（SoundAbility）负责。
 
+const CLOCK_TICK: AudioProfile = preload("res://audio/profiles/clock_tick.tres")
+
 @onready var _sprite: Sprite2D = $Sprite
-@onready var _clock: AudioStreamPlayer2D = $ClockTick
+var _anim_t := 0.0
+
+
+func _process(delta: float) -> void:
+	_anim_t += delta
+	_sprite.frame = int(_anim_t * 10.0) % 8
 
 
 func _ready() -> void:
@@ -19,11 +26,12 @@ func _ready() -> void:
 	if world != null and world.has_method("entity_material"):
 		_sprite.material = world.entity_material()
 
-	var tick := _clock.stream as AudioStreamWAV
+	var tick := CLOCK_TICK.streams[0] as AudioStreamWAV
 	if tick != null:
 		tick.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		tick.loop_begin = 0
 		var frames := int(tick.get_length() * tick.mix_rate)
 		if frames > 0:
 			tick.loop_end = frames
-		_clock.play()
+	Audio.sustain(CLOCK_TICK, global_position, self)
+

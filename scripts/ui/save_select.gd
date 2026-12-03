@@ -7,6 +7,7 @@ signal load_requested(slot: int)
 signal closed
 
 const PixelFontLoader := preload("res://scripts/ui/pixel_font.gd")
+const UI_CLICK: AudioProfile = preload("res://audio/profiles/ui_click.tres")
 
 var _dim: ColorRect
 var _ui: Control
@@ -198,6 +199,7 @@ func _button(parent: Control, text: String, x: float, y: float, w: float, h: flo
 	if _font != null:
 		b.add_theme_font_override("font", _font)
 	b.add_theme_font_size_override("font_size", size)
+	b.pressed.connect(func() -> void: Audio.play_ui(UI_CLICK))
 	parent.add_child(b)
 	return b
 

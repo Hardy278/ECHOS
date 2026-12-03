@@ -20,9 +20,15 @@ const UP_X := 16
 const DOWN_X := 32
 ## 响完多久清场（要比 EchoSource 的 LIVE_SEC = 2.6 稍长，等它衰减干净）
 const CLEAR_AFTER := 2.8
+const DOOR_UNLOCK: AudioProfile = preload("res://audio/profiles/door_unlock.tres")
+const DOOR_OPEN: AudioProfile = preload("res://audio/profiles/door_open.tres")
 
 var _pressed := false
 var _ring_gen := 0
+## 按钮顶面相对本节点的 y（8×8 贴图居中、scale 2）
+const BUTTON_TOP := 2.0
+const BUTTON_HALF_W := 6.0
+var _touching: Player
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _echo: EchoSource = $EchoSource
@@ -41,17 +47,55 @@ func _ready() -> void:
 	($Body as AcousticBody).visual = _sprite
 
 	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
 
 	# 重进房间：这条信道已经响过，直接是按下态
 	if Channels.is_fired(channel):
 		_show_pressed()
 
 
+func _physics_process(_delta: float) -> void:
+	if _pressed or _touching == null or not is_instance_valid(_touching):
+		return
+	if _can_press(_touching):
+		_press()
+
+
 func _on_body_entered(body: Node2D) -> void:
-	if _pressed or not body.is_in_group("player"):
+	if body is Player:
+		_touching = body as Player
+
+
+func _on_body_exited(body: Node2D) -> void:
+	if body == _touching:
+		_touching = null
+
+
+## 只有脚落在按钮顶面、中心确实走到按钮上方，才算踩下/走过。
+## 从下往上穿过按钮（velocity.y < 0）不触发。
+func _can_press(body: Player) -> bool:
+	if body.is_dashing():
+		return false
+	if body.velocity.y < -1.0:
+		return false
+	if absf(body.global_position.x - global_position.x) > BUTTON_HALF_W:
+		return false
+	var feet := body.global_position.y + Player.HALF_HEIGHT
+	var top := global_position.y + BUTTON_TOP
+	return feet >= top - 2.0 and feet <= top + 6.0
+
+
+func _press() -> void:
+	if _pressed or Channels.is_fired(channel):
 		return
-	if Channels.is_fired(channel):
-		return
+	var completes := Channels.completes_door(channel)
+	# 完成一扇门：只出开门声（门在场景里时会用同一个 key 去重）。
+	# 其余情况一律由开关自己出开锁声，保证在按钮处一定听得到。
+	if completes:
+		Audio.play(DOOR_OPEN, global_position, "door_open")
+	else:
+		Audio.play(DOOR_UNLOCK, global_position, "switch_unlock_%s" % channel)
+
 	_pressed = true
 	_show_pressed()
 	Channels.fire(channel)

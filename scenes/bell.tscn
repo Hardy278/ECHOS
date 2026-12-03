@@ -3,11 +3,10 @@
 [ext_resource type="Script" uid="uid://dof8r5qmlints" path="res://scripts/object/bell.gd" id="1_bell"]
 [ext_resource type="Script" uid="uid://cq33qfxiftk4d" path="res://scripts/wave/echo_source.gd" id="2_echo"]
 [ext_resource type="Script" uid="uid://cbwf5gq8rudy1" path="res://scripts/object/abilities/periodic_ability.gd" id="3_tick"]
-[ext_resource type="Texture2D" uid="uid://bash1ly7f2j44" path="res://sprites/bell.png" id="4_sprite"]
+[ext_resource type="Texture2D" path="res://sprites/pendulum_clock_anim.png" id="4_sprite"]
 [ext_resource type="Script" uid="uid://ldn7840l42f8" path="res://scripts/wave/acoustic_body.gd" id="5_body"]
 [ext_resource type="Resource" uid="uid://brlbst2y16ka7" path="res://audio/profiles/bell.tres" id="6_audio"]
 [ext_resource type="Script" uid="uid://cqnjrn5taorik" path="res://scripts/object/save_area.gd" id="7_save"]
-[ext_resource type="AudioStream" path="res://music/sfx_clock_tick_loop.wav" id="8_clock"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_save"]
 size = Vector2(48, 48)
@@ -16,8 +15,13 @@ size = Vector2(48, 48)
 script = ExtResource("1_bell")
 
 [node name="Sprite" type="Sprite2D" parent="." unique_id=88166516]
+z_index = 3
 texture_filter = 1
+scale = Vector2(2, 2)
 texture = ExtResource("4_sprite")
+hframes = 8
+vframes = 1
+frame = 0
 
 [node name="Body" type="Node2D" parent="." unique_id=1317289924]
 script = ExtResource("5_body")
@@ -35,11 +39,6 @@ script = ExtResource("3_tick")
 start_immediately = true
 amp = 0.4
 audio = ExtResource("6_audio")
-
-[node name="ClockTick" type="AudioStreamPlayer2D" parent="." unique_id=396106390]
-stream = ExtResource("8_clock")
-volume_db = -6.0
-max_distance = 240.0
 
 [node name="SaveArea" type="Area2D" parent="." unique_id=433961920]
 collision_layer = 0

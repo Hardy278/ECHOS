@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c48d1emsdr2iu"
-path="res://.godot/imported/player.png-f534b8a02ffb80eefc72936296201445.ctex"
+uid="uid://b3vabc66icmiq"
+path="res://.godot/imported/glass_ball.png-b73b86a9c925637c1e099057c0c5ded5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/player.png"
-dest_files=["res://.godot/imported/player.png-f534b8a02ffb80eefc72936296201445.ctex"]
+source_file="res://sprites/glass_ball.png"
+dest_files=["res://.godot/imported/glass_ball.png-b73b86a9c925637c1e099057c0c5ded5.ctex"]
 
 [params]
 

@@ -1,6 +1,14 @@
 [gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://bmpe1ax7gp0s7"]
 
 [ext_resource type="Script" uid="uid://b0b1qax1cpekq" path="res://scripts/items/item_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://da7on1vudjnkb" path="res://scripts/items/throw_spec.gd" id="2_spec"]
+[ext_resource type="PackedScene" path="res://scenes/items/blueberry_projectile.tscn" id="3_projectile"]
+[ext_resource type="Resource" path="res://audio/profiles/throw_woosh.tres" id="4_audio"]
+
+[sub_resource type="Resource" id="ThrowSpec_blueberry"]
+script = ExtResource("2_spec")
+projectile_scene = ExtResource("3_projectile")
+audio = ExtResource("4_audio")
 
 [resource]
 script = ExtResource("1_def")
@@ -8,3 +16,4 @@ id = &"blueberry"
 display_name = "黄绿浆果"
 description = "黄绿色的小浆果。"
 max_stack = 5
+throw_spec = SubResource("ThrowSpec_blueberry")

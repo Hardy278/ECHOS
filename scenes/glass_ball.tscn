@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://spcurdgvh4i1"]
+
+[ext_resource type="Script" uid="uid://nkxq8pwx2otk" path="res://scripts/object/glass_ball.gd" id="1_ball"]
+[ext_resource type="Texture2D" uid="uid://b3vabc66icmiq" path="res://sprites/glass_ball.png" id="2_art"]
+[ext_resource type="Script" uid="uid://cq33qfxiftk4d" path="res://scripts/wave/echo_source.gd" id="3_echo"]
+[ext_resource type="Script" uid="uid://cbwf5gq8rudy1" path="res://scripts/object/abilities/periodic_ability.gd" id="4_hum"]
+[ext_resource type="Script" uid="uid://ldn7840l42f8" path="res://scripts/wave/acoustic_body.gd" id="5_body"]
+
+[node name="GlassBall" type="Node2D" unique_id=1088317150]
+script = ExtResource("1_ball")
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=529964374]
+texture_filter = 1
+scale = Vector2(1.6, 1.6)
+texture = ExtResource("2_art")
+
+[node name="Body" type="Node2D" parent="." unique_id=1088699070]
+script = ExtResource("5_body")
+Z = 1.0
+
+[node name="Echo" type="Node2D" parent="." unique_id=1593744129]
+script = ExtResource("3_echo")
+damp = 0.98
+env_decay = 0.99
+tint = Color(1, 0.94, 0.7, 1)
+gain = 1.35
+
+[node name="Hum" type="Node" parent="Echo" unique_id=1232541724]
+script = ExtResource("4_hum")
+period = 0.1
+start_immediately = true
+amp = 0.2

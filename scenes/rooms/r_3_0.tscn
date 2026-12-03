@@ -81,26 +81,26 @@ position = Vector2(151, 192)
 tiles = 7
 
 [node name="Checkpoint" parent="." unique_id=1622325948 instance=ExtResource("11_v8smm")]
-position = Vector2(408, 160)
+position = Vector2(408, 152)
 height = 128.0
-offset_y = -64.0
+offset_y = -56.0
 
 [node name="Checkpoint2" parent="." unique_id=648205909 instance=ExtResource("11_v8smm")]
-position = Vector2(328, 144)
+position = Vector2(328, 136)
 height = 96.0
-offset_y = -48.0
+offset_y = -40.0
 
 [node name="Checkpoint3" parent="." unique_id=684262512 instance=ExtResource("11_v8smm")]
-position = Vector2(232, 176)
+position = Vector2(232, 168)
 height = 96.0
-offset_y = -48.0
+offset_y = -40.0
 
 [node name="Checkpoint4" parent="." unique_id=87755206 instance=ExtResource("11_v8smm")]
-position = Vector2(88, 160)
+position = Vector2(88, 152)
 height = 96.0
-offset_y = -48.0
+offset_y = -40.0
 
 [node name="Checkpoint5" parent="." unique_id=2102718459 instance=ExtResource("11_v8smm")]
-position = Vector2(24, 112)
+position = Vector2(24, 104)
 height = 48.0
-offset_y = -24.0
+offset_y = -16.0

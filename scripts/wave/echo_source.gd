@@ -41,6 +41,9 @@ const BLUR_PX := 1.2
 @export var gain := 1.2
 ## 每次发声前把场清空。周期性的声音通常关掉
 @export var clear_before_emit := false
+## 是否把这张场送进 SoundSampler：门/草等环境感知只读这个标记为 true 的源。
+## 玩家自己的场始终会被采样；其他临时声源（爆炸等）自己打开。
+@export var contributes_to_environment := false
 ## 声速是**全局**的：只认 EchoWorld.wave_speed（见 main.tscn 的 EchoWorld）。
 ## 声源不再有独立的 wave_speed，避免同一个世界里两种波速。
 

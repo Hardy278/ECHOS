@@ -16,7 +16,14 @@ signal dash_started
 signal dash_ended
 
 const GameConst := preload("res://scripts/world/constants.gd")
+
+## 下方提示的优先级。数字越大越优先；交互判定统一引用这里，别再散落魔法数。
+const PROMPT_PRIORITY_PICKUP := 10
+const PROMPT_PRIORITY_SHOOTER := 15
+const PROMPT_PRIORITY_SAVE := 20
+const PROMPT_PRIORITY_SAVE_RESULT := 30
 const GRASS_RUSTLE: AudioProfile = preload("res://audio/profiles/grass_rustle.tres")
+const GRAVEL_STEP: AudioProfile = preload("res://audio/profiles/gravel_step.tres")
 
 @export var speed := 70.0           ## 水平走速（单位/秒）
 ## 重力加速度不在这里：全局只有 GameConst.GRAVITY 一份，直接引用。
@@ -40,8 +47,6 @@ const DASH_V_FLOOR := 20.0
 ## 角色碰撞盒半高（10×16 的 16）。爬梯顶格判定用它
 const HALF_HEIGHT := 8.0
 
-## 环境物件（发射器之类）写进来的提示；HUD 每帧从角色身上拉
-var hint := ""
 ## 屏幕下方交互提示：多个来源按优先级取最高的一条
 signal prompt_changed(text: String)
 var _prompts: Dictionary = {}       # source -> {text, priority}
@@ -258,26 +263,26 @@ func _physics_process(delta: float) -> void:
 	var was_floor := is_on_floor()
 	move_and_slide()
 	if not was_floor and is_on_floor():
-		landed.emit(clampf(_fall_speed / 300.0, 0.0, 1.0))
+		landed.emit(clampf(_fall_speed / 600.0, 0.0, 1.0))
 		_fall_speed = 0.0
 		_ladder_jump = false
+		_land_anim = 0.36
 	_update_footsteps(delta)
 
 
-## 只在草地上走路时出草丛窸窣；冷却 0.55 秒。
+## 走路脚步：硬地/草地都出 gravel；踩在草上再叠一层草丛窸窣。
 func _update_footsteps(delta: float) -> void:
 	if not is_on_floor() or _seated or absf(velocity.x) < 10.0:
-		_step_timer = 0.0
-		return
-	if not is_on_grass():
 		_step_timer = 0.0
 		return
 
 	_step_timer -= delta
 	if _step_timer > 0.0:
 		return
-	_step_timer = 0.55
-	Audio.play(GRASS_RUSTLE, global_position + Vector2(0, 6), "player_grass_rustle")
+	_step_timer = 0.24
+	Audio.play(GRAVEL_STEP, global_position + Vector2(0, 6), "player_gravel_step")
+	if is_on_grass():
+		Audio.play(GRASS_RUSTLE, global_position + Vector2(0, 6), "player_grass_rustle")
 
 
 # ---------------------------------------------------------------- 爬梯
@@ -473,6 +478,10 @@ func _step_dash(delta: float) -> void:
 
 ## 角色存在时间, 基于此算角色的呼吸感.
 var _t := 0.0
+var _anim_name: StringName = &""
+var _anim_time := 0.0
+var _land_anim := 0.0
+var _air_bob_t := 0.0
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _echo: EchoSource = $Echo
@@ -483,10 +492,105 @@ func _ready() -> void:
 	# 相机钉在房间中心不动，2D 声像的基准必须是角色自己，不是屏幕中心。
 	# 不设这个，引擎会把"偏右"算成相对 (240,135) 的偏右，而不是相对你的耳朵。
 	_listener.make_current()
+	_attach_entity_material()
+
+
+## 玩家在 main.tscn 里排在 EchoWorld 前面，_ready 时材质可能还没建好。
+## 先看 initialized；没建好就等 world_ready，再挂同一份实体材质。
+func _attach_entity_material() -> void:
+	var world := get_tree().get_first_node_in_group("echo_world")
+	if world == null:
+		return
+	if bool(world.get("initialized")):
+		_apply_entity_material()
+	elif world.has_signal("world_ready"):
+		world.connect("world_ready", _apply_entity_material, CONNECT_ONE_SHOT)
+
+
+func _apply_entity_material() -> void:
+	var world := get_tree().get_first_node_in_group("echo_world")
+	if world == null or not world.has_method("entity_material"):
+		return
+	# 不直接共用实体材质：玩家经常站在没有回声的暗处，floor_gain = 0 会让他完全透明。
+	# 复制一份只给玩家，留一个最低可见度；底色用玩家自己的音色，而不是默认冷蓝。
+	var mat := world.entity_material().duplicate() as ShaderMaterial
+	if mat != null:
+		var voice := _echo.tint if _echo != null else Color(0.78, 0.86, 1.0)
+		# 保持实心，但把底色压暗一点，避免整个人像发光块。
+		var base := voice * 0.65
+		mat.set_shader_parameter("flat_color", Vector3(base.r, base.g, base.b))
+		mat.set_shader_parameter("floor_gain", 1.0)
+		_sprite.material = mat
 
 func _process(delta: float) -> void:
 	# 心跳微光。写在 Sprite 上而不是自己身上：自己的 modulate 留给溺水淡出，
 	# 两个透明度相乘，互不覆盖。
+	# 心跳微光。保留很轻的呼吸感，但不要让史莱姆整体发虚。
 	_t += delta
-	var pulse := 0.35 + 0.25 * (0.5 + 0.5 * sin(_t * TAU * 1.0))
+	var pulse := 0.95 + 0.05 * (0.5 + 0.5 * sin(_t * TAU * 1.0))
 	_sprite.modulate = Color(1.0, 1.0, 1.0, pulse)
+	_update_animation(delta)
+
+
+## hero_sheet 的 6 行：0 待机 / 1 走路 / 2 爬梯 / 3 跳 / 4 落 / 5 落地。
+## 每行 8 格，每格 10×10，用 Sprite2D.frame = row * 8 + col 选帧。
+func _update_animation(delta: float) -> void:
+	if _sprite == null:
+		return
+	_sprite.flip_h = _facing < 0.0
+
+	_land_anim = maxf(0.0, _land_anim - delta)
+	var anim := &"idle"
+	var row := 0
+	var count := 2
+	var fps := 2.0
+
+	if _seated or _perched:
+		anim = &"idle"
+	elif _climbing:
+		anim = &"climb"
+		row = 2
+		count = 2
+		fps = 6.0
+	elif is_dashing():
+		anim = &"air"
+		row = 3
+		count = 4
+		fps = 12.0
+	elif not is_on_floor():
+		anim = &"air"
+		row = 3
+		count = 4
+		fps = 12.0
+	elif _land_anim > 0.0:
+		anim = &"land"
+		row = 5
+		count = 2
+		fps = 10.0
+	elif absf(velocity.x) > 5.0:
+		anim = &"walk"
+		row = 1
+		count = 4
+		fps = 8.0
+
+	if _anim_name != anim:
+		_anim_name = anim
+		_anim_time = 0.0
+	else:
+		_anim_time += delta
+
+	var col := 0 if count <= 1 else int(_anim_time * fps)
+	# 待机/走路/爬梯循环；跳/落/落地只播一遍并停在最后一帧，避免来回抖。
+	if anim == &"idle" or anim == &"walk" or anim == &"climb" or anim == &"air":
+		col %= count
+	else:
+		col = mini(col, count - 1)
+	# 空中上下浮动单独走慢正弦，不再跟着 12fps 的形变帧抖。
+	if anim == &"air":
+		_air_bob_t += delta
+		var bob := int(round(sin(_air_bob_t * TAU * 1.2) * 5.0))
+		_sprite.position.y = -float(bob)
+	else:
+		_air_bob_t = 0.0
+		_sprite.position.y = 0.0
+	_sprite.frame = row * 8 + col

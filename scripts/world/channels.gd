@@ -17,6 +17,7 @@ const NAME_PATTERN := "^[a-z][a-z0-9_.-]*$"
 var _fired: Dictionary = {}
 var _opened: Dictionary = {}
 var _doors: Dictionary = {}      # 门 id → WeakRef（用来查重）
+var _door_channels: Dictionary = {}  # 门 id → 它订阅的信道列表
 
 
 ## 一条信道响了一次。锁存：同一条信道不会重复触发。
@@ -32,6 +33,31 @@ func fire(channel: StringName) -> void:
 
 func is_fired(channel: StringName) -> bool:
 	return bool(_fired.get(channel, false))
+
+
+## 门登记自己订阅的信道，Switch 才能在门不在当前房间时也知道"只差这一条"。
+func register_door_channels(id: StringName, channels: Array) -> void:
+	if String(id).is_empty():
+		return
+	_door_channels[id] = channels.duplicate()
+
+
+## 这条信道如果现在响，会不会让某扇已登记的门刚好满足全部条件。
+func completes_door(channel: StringName) -> bool:
+	if is_fired(channel):
+		return false
+	for id in _door_channels:
+		var chans: Array = _door_channels[id]
+		if not chans.has(channel):
+			continue
+		var missing_other := false
+		for c in chans:
+			if c != channel and not is_fired(c):
+				missing_other = true
+				break
+		if not missing_other:
+			return true
+	return false
 
 
 ## 这些信道是不是都响过了
