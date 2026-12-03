@@ -432,6 +432,26 @@ func _build_entity_material() -> void:
 	_entity_mat.set_shader_parameter("display_tex", _white())
 
 
+## 背景墙参数材质：沿用背景层的 light_gain 和 tile_light 主体，
+## 但不启用 behind_only（否则钟自己的 AcousticBody 会把它镂空）。
+func background_like_entity_material() -> ShaderMaterial:
+	var bdef: EchoLayer = null
+	for b in _bindings:
+		var d := b.def as EchoLayer
+		if d != null and not d.acoustic:
+			bdef = d
+			break
+	var m := ShaderMaterial.new()
+	m.shader = TILE_LIGHT_SHADER
+	_apply_shared(m, bdef.light_gain if bdef != null else 1.0)
+	# 钟对光的响应比背景墙更亮一档
+	m.set_shader_parameter("light_gain", 3.4)
+	m.set_shader_parameter("display_tex", _white())
+	m.set_shader_parameter("behind_only", 0.0)
+	m.set_shader_parameter("tint_from_light", 1.0)
+	return m
+
+
 ## 1×1 黑：光渗没准备好时的兜底。**不能给白**——那会让全世界都亮起来。
 func _black() -> Texture2D:
 	if _black_tex == null:

@@ -317,6 +317,7 @@ func _derive_band_px() -> int:
 		if layer == null or (def != null and not def.acoustic):
 			continue
 		s = maxf(s, (absf(layer.global_scale.x) + absf(layer.global_scale.y)) * 0.5)
+	# 表面带按图块缩放推；2 倍缩放 = 1 个 tile 像素
 	return clampi(roundi(s), 1, MAX_BAND_PX)
 
 

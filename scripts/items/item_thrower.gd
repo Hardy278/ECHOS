@@ -8,6 +8,32 @@ var _player: Player
 var _cooldown_left := 0.0
 var _cooldown_duration := 0.0
 var _cooldown_def: ItemDef
+var _hint_shown := false
+var _hint_gen := 0
+
+const HINT_TEXT := "按鼠标右键投掷"
+const HINT_SECONDS := 4.0
+
+
+## 第一次捡到可投掷物品：显示几秒，或玩家一按右键就消失。
+func show_first_throw_hint() -> void:
+	if _hint_shown or _player == null:
+		return
+	_hint_shown = true
+	_hint_gen += 1
+	var gen := _hint_gen
+	_player.set_prompt(self, HINT_TEXT, Player.PROMPT_PRIORITY_HINT)
+	await get_tree().create_timer(HINT_SECONDS).timeout
+	if gen == _hint_gen and is_instance_valid(_player):
+		_player.clear_prompt(self)
+
+
+func _hide_hint() -> void:
+	if _hint_gen == 0:
+		return
+	_hint_gen += 1
+	if is_instance_valid(_player):
+		_player.clear_prompt(self)
 
 
 func _ready() -> void:
@@ -38,6 +64,7 @@ func cooldown_progress() -> float:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("throw"):
+		_hide_hint()
 		if throw_one():
 			get_viewport().set_input_as_handled()
 

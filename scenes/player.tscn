@@ -29,6 +29,7 @@ dash_amp = 0.6
 shape = SubResource("RectangleShape2D_body")
 
 [node name="Sprite" type="Sprite2D" parent="." unique_id=1799049040]
+z_index = 2
 texture_filter = 1
 texture = ExtResource("7_sprite")
 hframes = 8

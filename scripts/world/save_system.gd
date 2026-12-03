@@ -5,8 +5,8 @@ extends Node
 ##
 ## 存的东西：
 ##   · 当前房间 coord + 玩家世界坐标
-##   · Inventory 的 4 格和选中格
-##   · Channels 的 fired / opened 锁存（开关、信道门）
+##   · save_participants 组里的系统（Channels / Inventory / RoomStateStore）
+##   · RoomStateStore 里的 Persistent 内存快照
 ##
 ## 不存：草、敌人、临时掉落的浆果弹体、房间内非 Persistent 的瞬时状态。
 
@@ -74,8 +74,7 @@ func save_game(slot := -1) -> bool:
 		"version": VERSION,
 		"room": [rooms.current_coord.x, rooms.current_coord.y],
 		"player": [pos.x, pos.y],
-		"channels": Channels.snapshot(),
-		"inventory": inv.snapshot(),
+		"participants": _capture_participants(),
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -111,8 +110,12 @@ func load_game(slot := -1) -> bool:
 		return false
 	var coord := Vector2i(int(room_arr[0]), int(room_arr[1]))
 
-	# 先恢复锁存，再加载房间：门/开关在 _ready 里读 Channels
-	Channels.restore(data.get("channels", {}))
+	# 先恢复 room_state / channels，再加载房间：门/开关和 Persistent 在 _ready 里读它们。
+	var participants = data.get("participants", null)
+	if participants is Dictionary:
+		_restore_participants(participants, -1)
+	else:
+		Channels.restore(data.get("channels", {}))
 	rooms.begin(coord)
 	if rooms.current == null or rooms.current_coord != coord:
 		return false
@@ -124,10 +127,44 @@ func load_game(slot := -1) -> bool:
 		player.velocity = Vector2.ZERO
 		rooms.set_checkpoint(coord, pos)
 
-	var inv := player.get_node_or_null("Inventory") as Inventory
-	if inv != null:
-		inv.restore(data.get("inventory", {}), _item_defs())
+	if participants is Dictionary:
+		_restore_participants(participants, 1)
+	else:
+		var inv := player.get_node_or_null("Inventory") as Inventory
+		if inv != null:
+			inv.restore(data.get("inventory", {}), _item_defs())
 	return true
+
+
+## 所有参与者按 phase 分两批：房间加载前 / 后。
+func _capture_participants() -> Dictionary:
+	var out := {}
+	for n in get_tree().get_nodes_in_group("save_participants"):
+		if n == null or not n.has_method("capture_save"):
+			continue
+		var raw_key: Variant = n.get("save_key")
+		if raw_key == null:
+			continue
+		var key := String(raw_key)
+		if key.is_empty():
+			continue
+		out[key] = n.call("capture_save")
+	return out
+
+
+func _restore_participants(data: Dictionary, phase: int) -> void:
+	for n in get_tree().get_nodes_in_group("save_participants"):
+		if n == null or not n.has_method("restore_save") or not n.has_method("save_phase"):
+			continue
+		if int(n.call("save_phase")) != phase:
+			continue
+		var raw_key: Variant = n.get("save_key")
+		if raw_key == null:
+			continue
+		var key := String(raw_key)
+		if key.is_empty() or not data.has(key):
+			continue
+		n.call("restore_save", data[key])
 
 
 ## 菜单显示用：没有存档返回空串

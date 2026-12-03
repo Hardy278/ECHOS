@@ -29,6 +29,8 @@ uniform float art_floor : hint_range(0.0, 1.0) = 0.35;
 uniform float silhouette : hint_range(0.0, 1.0) = 1.0;
 // 1 = 只画在没有几何的地方（纯画面层用，会被前景覆盖镂空）
 uniform float behind_only = 0.0;
+// 1 = 用实际合成光色染色（背景式实体用），默认仍用 flat_color
+uniform float tint_from_light = 0.0;
 
 varying vec2 world_pos;
 

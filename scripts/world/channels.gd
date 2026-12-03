@@ -18,6 +18,24 @@ var _fired: Dictionary = {}
 var _opened: Dictionary = {}
 var _doors: Dictionary = {}      # 门 id → WeakRef（用来查重）
 var _door_channels: Dictionary = {}  # 门 id → 它订阅的信道列表
+var save_key := &"channels"
+
+
+func _ready() -> void:
+	add_to_group("save_participants")
+
+
+func save_phase() -> int:
+	# 必须在房间加载前恢复，门/开关的 _ready 会读它
+	return -1
+
+
+func capture_save() -> Dictionary:
+	return snapshot()
+
+
+func restore_save(data: Dictionary) -> void:
+	restore(data)
 
 
 ## 一条信道响了一次。锁存：同一条信道不会重复触发。
@@ -36,10 +54,28 @@ func is_fired(channel: StringName) -> bool:
 
 
 ## 门登记自己订阅的信道，Switch 才能在门不在当前房间时也知道"只差这一条"。
+## 注册表刻意不随房间释放：跨房间的门必须继续参与完成判断。
 func register_door_channels(id: StringName, channels: Array) -> void:
 	if String(id).is_empty():
+		push_error("Channels: 门没有填 id，不能登记信道")
 		return
-	_door_channels[id] = channels.duplicate()
+	if channels.is_empty():
+		push_error("Channels: Door '%s' 没有订阅任何信道" % id)
+		return
+
+	var clean: Array = []
+	for c in channels:
+		if not is_valid_channel(c):
+			push_error("Channels: Door '%s' 的信道名 '%s' 不合规范" % [id, c])
+			return
+		clean.append(c)
+
+	if _door_channels.has(id):
+		var existing: Array = _door_channels[id]
+		if existing != clean:
+			push_error("Channels: 门 id '%s' 对应了不同信道。同一 id 的门必须共享同一组信道" % id)
+		return
+	_door_channels[id] = clean
 
 
 ## 这条信道如果现在响，会不会让某扇已登记的门刚好满足全部条件。

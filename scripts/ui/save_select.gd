@@ -4,6 +4,7 @@ extends CanvasLayer
 ## 槽位数量来自 SaveSystem.SLOT_COUNT；读取/保存/删除都走 SaveSystem。
 
 signal load_requested(slot: int)
+signal new_requested(slot: int)
 signal closed
 
 const PixelFontLoader := preload("res://scripts/ui/pixel_font.gd")
@@ -22,6 +23,7 @@ var _back_btn: Button
 var _font: FontFile
 var _selected := 1
 var _can_save := false
+var _new_mode := false
 
 
 func _ready() -> void:
@@ -40,8 +42,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func open(can_save: bool) -> void:
+func open(can_save: bool, new_mode := false) -> void:
 	_can_save = can_save
+	_new_mode = new_mode
 	_selected = clampi(SaveSystem.active_slot, 1, SaveSystem.SLOT_COUNT)
 	_status.text = ""
 	_dim.visible = true
@@ -123,6 +126,9 @@ func _on_slot(slot: int) -> void:
 
 
 func _on_load() -> void:
+	if _new_mode:
+		new_requested.emit(_selected)
+		return
 	if SaveSystem.has_save(_selected):
 		load_requested.emit(_selected)
 
@@ -144,6 +150,7 @@ func _on_delete() -> void:
 
 
 func _refresh() -> void:
+	_title.text = "选择存档开始游戏" if _new_mode else "选择存档"
 	for i in SaveSystem.SLOT_COUNT:
 		var slot := i + 1
 		var has := SaveSystem.has_save(slot)
@@ -156,10 +163,14 @@ func _refresh() -> void:
 				Color(1.0, 0.9, 0.55) if slot == _selected else Color(0.72, 0.68, 0.52))
 
 	var sel_has := SaveSystem.has_save(_selected)
-	_load_btn.disabled = not sel_has
+	_load_btn.text = "开始" if _new_mode else "读取"
+	_load_btn.disabled = false if _new_mode else not sel_has
 	_delete_btn.disabled = not sel_has
+	_delete_btn.visible = not _new_mode
 	_save_btn.visible = _can_save
-	_save_btn.disabled = not _can_save
+
+	if _new_mode:
+		_status.text = "已有存档，开始后会覆盖" if sel_has else "选择槽位开始新游戏"
 
 
 func _label(parent: Control, text: String, x: float, y: float, w: float, h: float,

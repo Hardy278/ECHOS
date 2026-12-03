@@ -12,13 +12,13 @@ extends DoorBase
 
 func _ready() -> void:
 	super._ready()
-	Channels.register_door_channels(id, channels)
 
 	for c in channels:
 		if not Channels.is_valid_channel(c):
 			push_error("Door '%s': 信道名 '%s' 不合规范（小写字母开头，只允许 a-z 0-9 _ . -）" % [id, c])
 	if channels.size() != 2:
 		push_warning("Door '%s': 订阅了 %d 条信道，但显示只有两颗点" % [id, channels.size()])
+	Channels.register_door_channels(id, channels)
 
 	Channels.fired.connect(_on_fired)
 	# 先按信道算一次显示，再处理"开过"或"两条都响过但门当时不在场"。

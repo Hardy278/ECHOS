@@ -19,6 +19,7 @@ const GameConst := preload("res://scripts/world/constants.gd")
 
 ## 下方提示的优先级。数字越大越优先；交互判定统一引用这里，别再散落魔法数。
 const PROMPT_PRIORITY_PICKUP := 10
+const PROMPT_PRIORITY_HINT := 12
 const PROMPT_PRIORITY_SHOOTER := 15
 const PROMPT_PRIORITY_SAVE := 20
 const PROMPT_PRIORITY_SAVE_RESULT := 30
@@ -142,6 +143,15 @@ func set_prompt(source: Object, text: String, priority := 0) -> void:
 func clear_prompt(source: Object) -> void:
 	_prompts.erase(source)
 	_emit_prompt()
+
+
+## 第一次拾取可投掷物品时，让投掷组件弹一次操作提示。
+func notify_item_picked(def: ItemDef) -> void:
+	if def == null or def.throw_spec == null:
+		return
+	var thrower := get_node_or_null("ItemThrower") as ItemThrower
+	if thrower != null:
+		thrower.show_first_throw_hint()
 
 
 ## 当前显示中的最高提示优先级；没有提示是 -1。

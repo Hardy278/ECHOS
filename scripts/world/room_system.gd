@@ -33,6 +33,7 @@ const EDGE_MARGIN := 1.0
 
 var current: Room
 var current_coord := Vector2i.ZERO
+var save_key := &"room_state"
 
 ## 最后一个踩过的检查点：{ coord: Vector2i, pos: Vector2 }。
 ## 出生点就是第 0 个，所以永远不会空。
@@ -51,6 +52,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	add_to_group("save_participants")
 	_world = get_tree().get_first_node_in_group("echo_world") as EchoWorld
 	if _world == null:
 		push_warning("RoomSystem: 场景里没有 EchoWorld，房间不会绑定到世界（画面会一直黑）")
@@ -95,6 +97,21 @@ func begin(coord: Vector2i) -> void:
 	# 出生点就是第 0 个检查点：一个都没踩过也有地方回
 	if checkpoint.is_empty() and player != null:
 		checkpoint = {"coord": coord, "pos": player.global_position}
+
+
+## 存档参与者：把当前房间的 Persistent 也拍进去，再序列化所有房间的快照。
+func save_phase() -> int:
+	return -1
+
+
+func capture_save() -> Dictionary:
+	if current != null:
+		_state.save(current)
+	return _state.snapshot()
+
+
+func restore_save(data: Dictionary) -> void:
+	_state.restore_snapshot(data)
 
 
 ## 检查点踩到：记下"最后一个"。跨房间也能回来，因为记的是房间坐标 + 房内位置。

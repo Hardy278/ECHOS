@@ -19,5 +19,13 @@ void fragment() {
 	float art;
 	float vis;
 	tile_light_core(COLOR.rgb, col, art, vis);
-	COLOR = vec4(col * art, COLOR.a * vis);
+
+	vec3 light_tint = col;
+	if (tint_from_light > 0.5) {
+		vec3 light_rgb = texture(light_tex, world_pos / field_size).rgb;
+		float lm = max(max(light_rgb.r, light_rgb.g), light_rgb.b);
+		light_tint = light_rgb / max(lm, 0.001);
+	}
+
+	COLOR = vec4(light_tint * art, COLOR.a * vis);
 }

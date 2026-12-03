@@ -2,7 +2,7 @@ extends Node2D
 
 ## 钟：不动的矩形，**没有碰撞箱**，而且**只在被照到的时候显形**。
 ##
-## 外观是 Sprite2D + EchoWorld 的实体材质（和 tile_light 同一个着色器）：
+## 外观是 AnimatedSprite2D + EchoWorld 的实体材质（和 tile_light 同一个着色器）：
 ## 亮度取"总的照亮"，所以它响的时候会照亮自己，你冲它喊一声也会把它照出来；
 ## 听者听不见的时候，对应那层光本来就被闸门压成 0，钟也就不会露出来。
 ##
@@ -12,18 +12,14 @@ extends Node2D
 
 const CLOCK_TICK: AudioProfile = preload("res://audio/profiles/clock_tick.tres")
 
-@onready var _sprite: Sprite2D = $Sprite
-var _anim_t := 0.0
-
-
-func _process(delta: float) -> void:
-	_anim_t += delta
-	_sprite.frame = int(_anim_t * 10.0) % 8
+@onready var _sprite: AnimatedSprite2D = $Sprite
 
 
 func _ready() -> void:
 	var world := get_tree().get_first_node_in_group("echo_world")
-	if world != null and world.has_method("entity_material"):
+	if world != null and world.has_method("background_like_entity_material"):
+		_sprite.material = world.background_like_entity_material()
+	elif world != null and world.has_method("entity_material"):
 		_sprite.material = world.entity_material()
 
 	var tick := CLOCK_TICK.streams[0] as AudioStreamWAV

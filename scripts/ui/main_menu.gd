@@ -26,6 +26,7 @@ var _rng := RandomNumberGenerator.new()
 var _emit_wait := 1.3
 var _intro_done := false
 var _leaving := false
+var _settings_menu: CanvasLayer
 
 
 func _ready() -> void:
@@ -91,6 +92,7 @@ func _setup_buttons() -> void:
 	for b in _buttons:
 		b.pressed.connect(_play_ui_click)
 	_save_select.load_requested.connect(_on_save_select_load)
+	_save_select.new_requested.connect(_on_save_select_new)
 
 	_load.disabled = not SaveSystem.has_any_save()
 	# 上下键在按钮之间走，回车/空格触发
@@ -142,9 +144,7 @@ func _emit_random() -> void:
 func _on_new_game() -> void:
 	if _leaving:
 		return
-	SaveSystem.pending_slot = 0
-	SaveSystem.active_slot = 1
-	_start_game()
+	_save_select.open(false, true)
 
 
 func _open_save_select() -> void:
@@ -160,8 +160,21 @@ func _on_save_select_load(slot: int) -> void:
 	_start_game()
 
 
+func _on_save_select_new(slot: int) -> void:
+	# pending_slot = 0 表示新游戏；active_slot 决定以后写哪一槽
+	SaveSystem.pending_slot = 0
+	SaveSystem.active_slot = slot
+	_save_select.close()
+	_start_game()
+
+
 func _on_settings() -> void:
-	_flash_status("设置暂未开放")
+	if _leaving:
+		return
+	if _settings_menu == null:
+		_settings_menu = (load("res://scenes/ui/settings_menu.tscn") as PackedScene).instantiate()
+		add_child(_settings_menu)
+	_settings_menu.open()
 
 
 func _on_quit() -> void:

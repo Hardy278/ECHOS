@@ -31,6 +31,8 @@ func trigger(player: Node) -> bool:
 	var inv := player.get_node_or_null("Inventory") as Inventory
 	if inv.add(e.item_def, e.count) != e.count:
 		return false
+	if player.has_method("notify_item_picked"):
+		player.call("notify_item_picked", e.item_def)
 	e.pick()
 	e.queue_free()
 	return true

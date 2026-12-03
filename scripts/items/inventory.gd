@@ -18,6 +18,39 @@ const SLOT_COUNT := 4
 var slots: Array[ItemStack] = []
 ## 当前选中的栏位（鼠标滚轮切换）。UI 用它画粗亮边框。
 var active_slot := 0
+var save_key := &"inventory"
+
+
+func _ready() -> void:
+	add_to_group("save_participants")
+
+
+func save_phase() -> int:
+	# 等房间/玩家恢复后再还原背包
+	return 1
+
+
+func capture_save() -> Dictionary:
+	return snapshot()
+
+
+func restore_save(data: Dictionary) -> void:
+	restore(data, _item_defs())
+
+
+func _item_defs() -> Dictionary:
+	var out := {}
+	var dir := DirAccess.open("res://items")
+	if dir == null:
+		return out
+	for f in dir.get_files():
+		var file := f.trim_suffix(".remap")
+		if not file.ends_with(".tres"):
+			continue
+		var res := load("res://items/" + file)
+		if res is ItemDef:
+			out[res.id] = res
+	return out
 
 
 func _init() -> void:

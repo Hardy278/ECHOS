@@ -20,6 +20,7 @@ const UI_CLICK: AudioProfile = preload("res://audio/profiles/ui_click.tres")
 @onready var _save_select: CanvasLayer = $SaveSelect
 
 var _buttons: Array[Button] = []
+var _settings_menu: CanvasLayer
 
 
 func _ready() -> void:
@@ -41,6 +42,8 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _save_select.is_open():
+		return
+	if _settings_menu != null and _settings_menu.is_open():
 		return
 	if not event.is_action_pressed("ui_cancel"):
 		return
@@ -70,7 +73,10 @@ func close() -> void:
 
 
 func _on_settings() -> void:
-	_status.text = "设置暂未开放"
+	if _settings_menu == null:
+		_settings_menu = (load("res://scenes/ui/settings_menu.tscn") as PackedScene).instantiate()
+		add_child(_settings_menu)
+	_settings_menu.open()
 
 
 func _on_quit_to_menu() -> void:
