@@ -1,0 +1,112 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/save_select.tscn" id="2_select"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 50
+script = ExtResource("1_pause")
+
+[node name="SaveSelect" parent="." instance=ExtResource("2_select")]
+
+[node name="Dim" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.005, 0.007, 0.01, 0.82)
+
+[node name="MainUI" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="Title" type="Label" parent="MainUI"]
+anchor_right = 1.0
+offset_top = 52.0
+offset_bottom = 162.0
+grow_horizontal = 2
+theme_type_variation = &"MenuTitle"
+text = "ECHOS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Continue" type="Button" parent="MainUI"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -190.0
+offset_top = 196.0
+offset_right = 190.0
+offset_bottom = 242.0
+grow_horizontal = 2
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"MenuEntry"
+text = "继续"
+
+[node name="SelectSave" type="Button" parent="MainUI"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -190.0
+offset_top = 250.0
+offset_right = 190.0
+offset_bottom = 296.0
+grow_horizontal = 2
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"MenuEntry"
+text = "选择存档"
+
+[node name="Settings" type="Button" parent="MainUI"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -190.0
+offset_top = 304.0
+offset_right = 190.0
+offset_bottom = 350.0
+grow_horizontal = 2
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"MenuEntry"
+text = "设置"
+
+[node name="QuitToMenu" type="Button" parent="MainUI"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -190.0
+offset_top = 358.0
+offset_right = 190.0
+offset_bottom = 404.0
+grow_horizontal = 2
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"MenuEntry"
+text = "退出至主界面"
+
+[node name="QuitGame" type="Button" parent="MainUI"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -190.0
+offset_top = 412.0
+offset_right = 190.0
+offset_bottom = 458.0
+grow_horizontal = 2
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"MenuEntry"
+text = "退出游戏"
+
+[node name="Status" type="Label" parent="MainUI"]
+anchor_right = 1.0
+offset_top = 474.0
+offset_bottom = 502.0
+grow_horizontal = 2
+theme_type_variation = &"StatusLabel"
+horizontal_alignment = 1
+vertical_alignment = 1

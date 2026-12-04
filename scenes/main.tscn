@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://b7xjx0xemfb25" path="res://scripts/world/water.gd" id="6_water"]
 [ext_resource type="Script" uid="uid://b3tr0065p2lxq" path="res://scripts/ui/inventory_ui.gd" id="7_inv_ui"]
 [ext_resource type="Script" uid="uid://bfibbyuj5jul" path="res://scripts/ui/interact_prompt.gd" id="8_prompt"]
-[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="9_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="9_pause"]
 
 [node name="Main" type="Node2D" unique_id=802096083]
 script = ExtResource("1_main")
@@ -41,10 +41,7 @@ offset_top = -60.0
 offset_bottom = -30.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.82, 0.92, 1, 0.95)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"PromptLabel"
 text = "按 X 拾取"
 horizontal_alignment = 1
 vertical_alignment = 1

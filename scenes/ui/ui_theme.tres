@@ -1,0 +1,85 @@
+[gd_resource type="Theme" load_steps=4 format=3]
+
+; 全局 UI 主题：project.godot 的 gui/theme/custom 指向这里，所有 Control 默认用它。
+; 只写"长什么样"——字号、颜色、按钮样式、卡片底；位置和尺寸由各场景的容器决定。
+; 字体不在这里绑：像素字体要在运行时关抗锯齿（见 PixelFont），由 scripts/ui/ui_theme.gd 注入。
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_button"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_selected"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(1, 0.9, 0.55, 0.1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.9, 0.55, 0.35)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.035, 0.03, 0.018, 0.99)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.14, 0.13, 0.08, 1)
+
+[resource]
+default_font_size = 15
+Button/colors/font_color = Color(0.75, 0.72, 0.56, 1)
+Button/colors/font_disabled_color = Color(0.32, 0.32, 0.28, 1)
+Button/colors/font_focus_color = Color(1, 0.92, 0.62, 1)
+Button/colors/font_hover_color = Color(1, 0.92, 0.62, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.9, 0.55, 1)
+Button/colors/font_outline_color = Color(0, 0, 0, 0.85)
+Button/colors/font_pressed_color = Color(1, 0.9, 0.55, 1)
+Button/constants/outline_size = 4
+Button/font_sizes/font_size = 15
+Button/styles/disabled = SubResource("StyleBoxEmpty_button")
+Button/styles/focus = SubResource("StyleBoxEmpty_button")
+Button/styles/hover = SubResource("StyleBoxEmpty_button")
+Button/styles/hover_pressed = SubResource("StyleBoxFlat_selected")
+Button/styles/normal = SubResource("StyleBoxEmpty_button")
+Button/styles/pressed = SubResource("StyleBoxFlat_selected")
+Label/colors/font_color = Color(0.75, 0.72, 0.56, 1)
+Label/font_sizes/font_size = 15
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_card")
+CaptionLabel/base_type = &"Label"
+CaptionLabel/colors/font_color = Color(0.45, 0.5, 0.36, 1)
+CaptionLabel/font_sizes/font_size = 13
+DialogTitle/base_type = &"Label"
+DialogTitle/colors/font_color = Color(0.95, 0.9, 0.75, 1)
+DialogTitle/colors/font_outline_color = Color(0, 0, 0, 0.9)
+DialogTitle/constants/outline_size = 5
+DialogTitle/font_sizes/font_size = 30
+HintLabel/base_type = &"Label"
+HintLabel/colors/font_color = Color(0.4, 0.44, 0.34, 1)
+HintLabel/font_sizes/font_size = 12
+InfoLabel/base_type = &"Label"
+InfoLabel/colors/font_color = Color(0.62, 0.68, 0.5, 1)
+InfoLabel/font_sizes/font_size = 14
+MenuEntry/base_type = &"Button"
+MenuEntry/font_sizes/font_size = 24
+MenuTitle/base_type = &"Label"
+MenuTitle/colors/font_color = Color(0.95, 0.9, 0.75, 1)
+MenuTitle/colors/font_outline_color = Color(0, 0, 0, 0.9)
+MenuTitle/constants/outline_size = 9
+MenuTitle/font_sizes/font_size = 72
+PromptLabel/base_type = &"Label"
+PromptLabel/colors/font_color = Color(0.82, 0.92, 1, 0.95)
+PromptLabel/colors/font_outline_color = Color(0, 0, 0, 1)
+PromptLabel/constants/outline_size = 4
+PromptLabel/font_sizes/font_size = 16
+StatusLabel/base_type = &"Label"
+StatusLabel/colors/font_color = Color(0.55, 0.66, 0.48, 1)
+StatusLabel/font_sizes/font_size = 14

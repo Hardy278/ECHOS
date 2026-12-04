@@ -5,7 +5,6 @@ extends Node2D
 ## 背景是一路独立的 EchoSource：随机往声场里发声，EchoWorld 把它显示成全屏波形。
 ## ECHOS 和四个选项按从上到下的顺序逐个淡入 + 下移浮现。
 
-const FONT_PATH := "res://fonts/fusion-pixel-12px-proportional-zh_hans.ttf"
 const GAME_SCENE := "res://scenes/main.tscn"
 const UI_CLICK: AudioProfile = preload("res://audio/profiles/ui_click.tres")
 
@@ -18,7 +17,6 @@ const UI_CLICK: AudioProfile = preload("res://audio/profiles/ui_click.tres")
 @onready var _status: Label = $MenuUI/Root/Status
 @onready var _save_select: CanvasLayer = $SaveSelect
 
-var _font: FontFile
 var _buttons: Array[Button] = []
 var _intro_items: Array[Control] = []
 var _targets: Dictionary = {}
@@ -32,7 +30,6 @@ var _settings_menu: CanvasLayer
 func _ready() -> void:
 	_rng.randomize()
 	_buttons = [_new, _load, _settings, _quit]
-	_load_font()
 	_setup_buttons()
 	# 背景改用 menu_wave 直接显示原始场，EchoWorld 的软光显示层不再需要
 	for c in $EchoWorld.get_children():
@@ -65,23 +62,6 @@ func _next_emit_wait() -> float:
 	elif r < 0.87:
 		return _rng.randf_range(2.0, 3.2)
 	return _rng.randf_range(3.5, 5.5)
-
-
-func _load_font() -> void:
-	_font = FontFile.new()
-	var err := _font.load_dynamic_font(FONT_PATH)
-	if err != OK:
-		push_warning("MainMenu: 像素字体加载失败 %s (%d)" % [FONT_PATH, err])
-		_font = null
-		return
-	# 像素字体必须关抗锯齿/次像素，否则放大后会变糊
-	_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	_font.hinting = TextServer.HINTING_NONE
-	_title.add_theme_font_override("font", _font)
-	for b in _buttons:
-		b.add_theme_font_override("font", _font)
-	_status.add_theme_font_override("font", _font)
 
 
 func _setup_buttons() -> void:
@@ -172,7 +152,10 @@ func _on_settings() -> void:
 	if _leaving:
 		return
 	if _settings_menu == null:
-		_settings_menu = (load("res://scenes/ui/settings_menu.tscn") as PackedScene).instantiate()
+		var scene := load("res://scenes/ui/settings_menu.tscn") as PackedScene
+		_settings_menu = scene.instantiate() as CanvasLayer
+		# 关掉设置后把焦点还给"设置"，别让键盘用户迷路
+		_settings_menu.closed.connect(_settings.grab_focus)
 		add_child(_settings_menu)
 	_settings_menu.open()
 
@@ -194,12 +177,3 @@ func _start_game() -> void:
 	# 先从菜单混音交叉到主世界，再切场景；autoload 会接着把游戏层推上来
 	Music.set_mode(&"game", 1.2)
 	get_tree().change_scene_to_file(GAME_SCENE)
-
-
-func _flash_status(text: String) -> void:
-	_status.text = text
-	_status.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(_status, "modulate:a", 1.0, 0.2)
-	tw.tween_interval(1.2)
-	tw.tween_property(_status, "modulate:a", 0.0, 0.4)

@@ -11,7 +11,6 @@ extends Control
 const SLOT := 48.0
 const GAP := 6.0
 const PAD := 6.0
-const PixelFontLoader := preload("res://scripts/ui/pixel_font.gd")
 
 const GOLD_BRIGHT := Color(0.9, 0.76, 0.38, 1.0)
 const GOLD_DIM := Color(0.46, 0.37, 0.18, 0.95)
@@ -62,7 +61,7 @@ func _on_changed() -> void:
 
 
 func _draw() -> void:
-	var font: Font = PixelFontLoader.get_font()
+	var font: Font = get_theme_font("font", "Label")
 	if font == null:
 		font = ThemeDB.fallback_font
 	for i in Inventory.SLOT_COUNT:

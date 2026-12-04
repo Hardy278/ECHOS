@@ -3,13 +3,11 @@ extends CanvasLayer
 ## 游戏内暂停菜单。Esc 开关；打开时暂停整棵树，并在这层里盖一块深色遮罩，
 ## 不修改主世界本身。
 
-const PixelFontLoader := preload("res://scripts/ui/pixel_font.gd")
-const MENU_SCENE := "res://scenes/menu.tscn"
+const MENU_SCENE := "res://scenes/ui/menu.tscn"
 const UI_CLICK: AudioProfile = preload("res://audio/profiles/ui_click.tres")
 
 @onready var _dim: ColorRect = $Dim
 @onready var _main_ui: Control = $MainUI
-@onready var _title: Label = $MainUI/Title
 @onready var _continue: Button = $MainUI/Continue
 @onready var _select_save: Button = $MainUI/SelectSave
 @onready var _settings: Button = $MainUI/Settings
@@ -28,7 +26,6 @@ func _ready() -> void:
 	_dim.visible = false
 	_main_ui.visible = false
 	_buttons = [_continue, _select_save, _settings, _quit_to_menu, _quit_game]
-	_load_font()
 	_setup_focus()
 	_continue.pressed.connect(close)
 	_select_save.pressed.connect(_open_save_select)
@@ -43,7 +40,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _save_select.is_open():
 		return
+	# 设置面板开着时 Esc 归它管；万一它先处理完了，事件也已经标成 handled
 	if _settings_menu != null and _settings_menu.is_open():
+		return
+	if get_viewport().is_input_handled():
 		return
 	if not event.is_action_pressed("ui_cancel"):
 		return
@@ -74,7 +74,10 @@ func close() -> void:
 
 func _on_settings() -> void:
 	if _settings_menu == null:
-		_settings_menu = (load("res://scenes/ui/settings_menu.tscn") as PackedScene).instantiate()
+		var scene := load("res://scenes/ui/settings_menu.tscn") as PackedScene
+		_settings_menu = scene.instantiate() as CanvasLayer
+		# 关掉设置后把焦点还给"设置"，别让键盘用户迷路
+		_settings_menu.closed.connect(_settings.grab_focus)
 		add_child(_settings_menu)
 	_settings_menu.open()
 
@@ -99,16 +102,6 @@ func _on_save_select_load(slot: int) -> void:
 		close()
 	else:
 		_save_select.show_error("读档失败")
-
-
-func _load_font() -> void:
-	var font := PixelFontLoader.get_font()
-	if font == null:
-		return
-	_title.add_theme_font_override("font", font)
-	for b in _buttons:
-		b.add_theme_font_override("font", font)
-	_status.add_theme_font_override("font", font)
 
 
 func _play_ui_click() -> void:

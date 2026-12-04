@@ -1,6 +1,89 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/settings_menu.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/settings_menu.gd" id="1_script"]
 
 [node name="SettingsMenu" type="CanvasLayer"]
-script = ExtResource("1")
+layer = 80
+process_mode = 3
+script = ExtResource("1_script")
+
+[node name="Dim" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0, 0, 0, 0.88)
+
+[node name="Layout" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="Layout"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+custom_minimum_size = Vector2(700, 0)
+
+[node name="Margins" type="MarginContainer" parent="Layout/Card"]
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 20
+
+[node name="Content" type="VBoxContainer" parent="Layout/Card/Margins"]
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Layout/Card/Margins/Content"]
+theme_type_variation = &"DialogTitle"
+text = "设置"
+
+[node name="ResolutionLabel" type="Label" parent="Layout/Card/Margins/Content"]
+theme_type_variation = &"CaptionLabel"
+text = "分辨率"
+
+[node name="ResolutionRow" type="HBoxContainer" parent="Layout/Card/Margins/Content"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+
+[node name="ModeLabel" type="Label" parent="Layout/Card/Margins/Content"]
+theme_type_variation = &"CaptionLabel"
+text = "窗口模式"
+
+[node name="ModeRow" type="HBoxContainer" parent="Layout/Card/Margins/Content"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+
+[node name="Adaptive" type="Button" parent="Layout/Card/Margins/Content"]
+unique_name_in_owner = true
+text = "自适应窗口（按屏幕大小）"
+
+[node name="Info" type="Label" parent="Layout/Card/Margins/Content"]
+unique_name_in_owner = true
+theme_type_variation = &"InfoLabel"
+
+[node name="Note" type="Label" parent="Layout/Card/Margins/Content"]
+unique_name_in_owner = true
+theme_type_variation = &"HintLabel"
+
+[node name="Back" type="Button" parent="Layout/Card/Margins/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+size_flags_horizontal = 4
+text = "返回"
+
+[node name="Hint" type="Label" parent="Layout/Card/Margins/Content"]
+theme_type_variation = &"HintLabel"
+text = "←→↑↓ 选择 · 回车确认 · Esc 关闭"
+horizontal_alignment = 1
