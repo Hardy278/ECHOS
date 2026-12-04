@@ -18,6 +18,8 @@ extends Node2D
 ## 纯通知：房间换完了。想"跟着响应"的东西都订这个，不要去改 `_apply()` 的步骤。
 signal room_changed(room: Room)
 
+enum Entry { START, TRAVEL, RESTORE }
+
 ## 一屏的尺寸，也是场的尺寸
 const SIZE := EchoField.FIELD_SIZE
 ## 挡回边界时留的缝，避免在边界上反复触发
@@ -60,8 +62,6 @@ func _ready() -> void:
 		player = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	_registry.scan(rooms_dir)
 	print("[房间表] %s" % _registry.describe())
-	# 等所有 _ready（尤其 EchoWorld 的合成层）跑完再进第一个房间
-	begin.call_deferred(start_coord)
 
 
 # ---------------------------------------------------------------- 对外
@@ -91,12 +91,24 @@ func describe() -> String:
 
 
 func begin(coord: Vector2i) -> void:
-	var room := _apply(coord, Vector2.ZERO, false)
+	var room := _spawn(coord)
 	if room == null:
 		return
+	_apply(room, Entry.START)
 	# 出生点就是第 0 个检查点：一个都没踩过也有地方回
 	if checkpoint.is_empty() and player != null:
-		checkpoint = {"coord": coord, "pos": player.global_position}
+		set_checkpoint(coord, player.global_position)
+
+
+## 先验证目标房间，再替换本局快照。新房间的 _ready 会读取恢复后的机关状态。
+func restore_room(coord: Vector2i, at: Vector2, restore_world: Callable) -> bool:
+	if player == null or _busy:
+		return false
+	var room := _spawn(coord)
+	if room == null:
+		return false
+	_apply(room, Entry.RESTORE, at, Vector2i.ZERO, null, restore_world)
+	return true
 
 
 ## 存档参与者：把当前房间的 Persistent 也拍进去，再序列化所有房间的快照。
@@ -174,49 +186,43 @@ func _cross(dir: Vector2i) -> void:
 	_enter(target, player.global_position - Vector2(dir) * SIZE, dir, slab)
 
 
-## 搬进另一个房间。切房和复活共用这一条路；失败时把 _busy 放回去。
+## 搬进另一个房间。切房和跨房复活共用这一条路。
 func _enter(coord: Vector2i, player_pos: Vector2, dir := Vector2i.ZERO,
 		slab: Image = null) -> bool:
-	_busy = true
-	var room := _apply(coord, player_pos, true, dir, slab)
-	_busy = false
-	return room != null
+	var room := _spawn(coord)
+	if room == null:
+		return false
+	_apply(room, Entry.TRAVEL, player_pos, dir, slab)
+	return true
 
 
-## 进房间的**唯一**一条序列。begin 和 _enter 都走这里，所以不会出现
-## "开局进的房间少了某一步、切房进的房间多了某一步"这种漂移。
-##
-## 顺序有依赖：先实例化并检查新房间根节点类型（失败时旧房还在）→ 拔旧房间
-## → 挂新房间 → 搬人 → 清场 → 绑世界 → 恢复状态 → 定场薄片。
+## 开局、切房和读档共用这条装配序列。调用方先实例化并验证目标房间。
 ##
 ## **这里只放有顺序依赖的步骤。** 只想"知道房间换了"的东西（水、相机、音乐、
 ## 以后的 HUD）订阅 `room_changed`，不要往这条序列里加行——信号的分发顺序等于
 ## 连接顺序，在调用点看不见，往这里加久了就又变回上帝函数。
-func _apply(coord: Vector2i, at: Vector2, move_player: bool,
-		dir := Vector2i.ZERO, slab: Image = null) -> Room:
-	var scene := _registry.at(coord)
-	if scene == null:
-		push_error("RoomSystem: 没有坐标 %s 的房间。把场景放进 %s，并在它根节点的 coord 里填这个坐标"
-				% [coord, rooms_dir])
-		return null
-
-	# 先实例化并验证，再动旧房间；新房间失败时旧房不能丢。
-	var room := _spawn(coord, scene)
-	if room == null:
-		return null
-
+func _apply(room: Room, entry: Entry, at := Vector2.ZERO, dir := Vector2i.ZERO,
+		slab: Image = null, restore_world: Callable = Callable()) -> void:
+	_busy = true
 	var old := current
 	if old != null:
-		_state.save(old)
+		if entry == Entry.TRAVEL:
+			_state.save(old)
 		current = null
 		remove_child(old)
 		old.queue_free()
 
+	if entry == Entry.RESTORE:
+		restore_world.call()
 	add_child(room)
 
-	if move_player:
+	if entry == Entry.TRAVEL:
 		player.global_position = at
 		_clamp_inside()
+	elif entry == Entry.RESTORE:
+		player.global_position = at
+		player.velocity = Vector2.ZERO
+		set_checkpoint(room.coord, at)
 
 	_clear_fields()
 	_bind(room)
@@ -229,10 +235,10 @@ func _apply(coord: Vector2i, at: Vector2, move_player: bool,
 			src.seed_slab(slab, dir)
 
 	current = room
-	current_coord = coord
+	current_coord = room.coord
 	_push_room_state()
 	room_changed.emit(room)
-	return room
+	_busy = false
 
 
 func _push_back(dir: Vector2i) -> void:
@@ -265,11 +271,18 @@ func _clamp_inside() -> void:
 # ---------------------------------------------------------------- 装配
 
 ## 只实例化 + 根节点类型检查，不挂进树；_apply 在旧房拔掉后才 add_child。
-func _spawn(coord: Vector2i, scene: PackedScene) -> Room:
-	var room := scene.instantiate() as Room
-	if room == null:
+func _spawn(coord: Vector2i) -> Room:
+	var scene := _registry.at(coord)
+	if scene == null:
+		push_error("RoomSystem: %s 中没有坐标为 %s 的房间" % [rooms_dir, coord])
+		return null
+	var instance := scene.instantiate()
+	if not (instance is Room):
+		if instance != null:
+			instance.free()
 		push_error("RoomSystem: %s 的根节点不是 Room" % coord)
 		return null
+	var room := instance as Room
 	if room.coord != coord:
 		push_warning("RoomSystem: 房间 %s 里填的 coord 是 %s，以房间表为准" % [coord, room.coord])
 	room.coord = coord

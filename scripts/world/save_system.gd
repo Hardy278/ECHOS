@@ -21,6 +21,8 @@ const LEGACY_PATH := "user://savegame.json"
 var active_slot := 1
 ## 主菜单选了"读取"后，等主场景加载时消费
 var pending_slot := 0
+## 主场景启动读档失败时，由返回后的主菜单显示。
+var startup_load_failed := false
 
 
 func _ready() -> void:
@@ -91,11 +93,10 @@ func save_game(slot := -1) -> bool:
 func load_game(slot := -1) -> bool:
 	if slot < 0:
 		slot = active_slot
+	slot = clampi(slot, 1, SLOT_COUNT)
 	if not has_save(slot):
 		return false
-	active_slot = clampi(slot, 1, SLOT_COUNT)
-	var text := FileAccess.get_file_as_string(slot_path(active_slot))
-	var data = JSON.parse_string(text)
+	var data = JSON.parse_string(FileAccess.get_file_as_string(slot_path(slot)))
 	if not (data is Dictionary):
 		push_error("SaveSystem: 存档不是合法 JSON")
 		return false
@@ -105,35 +106,65 @@ func load_game(slot := -1) -> bool:
 	if player == null or rooms == null:
 		return false
 
-	var room_arr: Array = data.get("room", [])
-	if room_arr.size() < 2:
+	var room_position = _read_pair(data.get("room"))
+	if room_position == null:
 		return false
-	var coord := Vector2i(int(room_arr[0]), int(room_arr[1]))
+	var position := player.global_position
+	if data.has("player"):
+		var saved_position = _read_pair(data["player"])
+		if saved_position == null:
+			return false
+		position = saved_position
 
-	# 先恢复 room_state / channels，再加载房间：门/开关和 Persistent 在 _ready 里读它们。
-	var participants = data.get("participants", null)
-	if participants is Dictionary:
-		_restore_participants(participants, -1)
-	else:
-		Channels.restore(data.get("channels", {}))
-	rooms.begin(coord)
-	if rooms.current == null or rooms.current_coord != coord:
+	var participants = _load_participants(data)
+	if participants == null:
 		return false
 
-	var pos_arr: Array = data.get("player", [])
-	if pos_arr.size() >= 2:
-		var pos := Vector2(float(pos_arr[0]), float(pos_arr[1]))
-		player.global_position = pos
-		player.velocity = Vector2.ZERO
-		rooms.set_checkpoint(coord, pos)
+	var coord := Vector2i(room_position)
+	if not rooms.restore_room(coord, position, _restore_participants.bind(participants, -1)):
+		return false
 
-	if participants is Dictionary:
-		_restore_participants(participants, 1)
-	else:
-		var inv := player.get_node_or_null("Inventory") as Inventory
-		if inv != null:
-			inv.restore(data.get("inventory", {}), _item_defs())
+	_restore_participants(participants, 1)
+	active_slot = slot
 	return true
+
+
+func _read_pair(value: Variant) -> Variant:
+	if not (value is Array) or value.size() < 2:
+		return null
+	for i in 2:
+		if not (value[i] is float or value[i] is int):
+			return null
+	var pair := Vector2(value[0], value[1])
+	return pair if pair.is_finite() else null
+
+
+## 把旧版顶层字段和当前参与者格式统一成一份完整快照。
+func _load_participants(data: Dictionary) -> Variant:
+	var stored = data.get("participants")
+	if stored != null and not (stored is Dictionary):
+		return null
+	var participants: Dictionary = stored.duplicate() if stored is Dictionary else {
+		"channels": data.get("channels", {}),
+		"inventory": data.get("inventory", {}),
+	}
+	for key in ["room_state", "channels", "inventory"]:
+		if not participants.has(key):
+			participants[key] = {}
+	for value in participants.values():
+		if not (value is Dictionary):
+			return null
+
+	var channels: Dictionary = participants["channels"]
+	if not (channels.get("fired", {}) is Dictionary and channels.get("opened", {}) is Dictionary):
+		return null
+	for room in participants["room_state"].values():
+		if not (room is Dictionary):
+			return null
+	var inventory: Dictionary = participants["inventory"]
+	if not (inventory.get("slots", []) is Array):
+		return null
+	return participants
 
 
 ## 所有参与者按 phase 分两批：房间加载前 / 后。
@@ -206,19 +237,3 @@ func _retire_legacy() -> void:
 	var err := DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_PATH))
 	if err != OK:
 		push_warning("SaveSystem: 旧存档迁移后无法删除 %s (%d)" % [LEGACY_PATH, err])
-
-
-## res://items/*.tres 扫一遍，id → ItemDef。读档时把 id 还原成资源。
-func _item_defs() -> Dictionary:
-	var out := {}
-	var dir := DirAccess.open("res://items")
-	if dir == null:
-		return out
-	for f in dir.get_files():
-		var file := f.trim_suffix(".remap")
-		if not file.ends_with(".tres"):
-			continue
-		var res := load("res://items/" + file)
-		if res is ItemDef:
-			out[res.id] = res
-	return out

@@ -30,12 +30,7 @@ UiTheme="*res://scripts/ui/ui_theme.gd"
 
 window/size/viewport_width=960
 window/size/viewport_height=540
-window/size/window_width_override=0
-window/size/window_height_override=0
-window/size/resizable=true
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
-window/stretch/scale_mode="fractional"
 
 [echos]
 

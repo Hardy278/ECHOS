@@ -25,6 +25,13 @@ func _ready() -> void:
 	add_to_group("save_participants")
 
 
+func reset_session() -> void:
+	_fired.clear()
+	_opened.clear()
+	_doors.clear()
+	_door_channels.clear()
+
+
 func save_phase() -> int:
 	# 必须在房间加载前恢复，门/开关的 _ready 会读它
 	return -1
@@ -124,7 +131,7 @@ func register_door(id: StringName, door: Node, allow_duplicate := false) -> void
 		return
 	var ref: WeakRef = _doors.get(id)
 	var other: Node = ref.get_ref() if ref != null else null
-	if other != null and other != door:
+	if other != null and other != door and other.is_inside_tree():
 		if allow_duplicate:
 			return
 		push_error("Channels: 门 id '%s' 撞车：%s 和 %s" % [id,

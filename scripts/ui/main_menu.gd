@@ -36,7 +36,8 @@ func _ready() -> void:
 		if c is CanvasLayer and c.layer == -1:
 			c.visible = false
 
-	_status.text = ""
+	_status.text = "读档失败" if SaveSystem.startup_load_failed else ""
+	SaveSystem.startup_load_failed = false
 	_status.modulate.a = 0.0
 	_prepare_intro()
 	_run_intro()
@@ -135,7 +136,6 @@ func _open_save_select() -> void:
 
 func _on_save_select_load(slot: int) -> void:
 	SaveSystem.pending_slot = slot
-	SaveSystem.active_slot = slot
 	_save_select.close()
 	_start_game()
 
